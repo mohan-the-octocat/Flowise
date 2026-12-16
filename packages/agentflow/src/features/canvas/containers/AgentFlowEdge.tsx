@@ -135,7 +135,7 @@ function AgentFlowEdgeComponent({
                     />
                 </EdgeLabelRenderer>
             )}
-            {isHovered && (
+            {(isHovered || selected) && (
                 <foreignObject
                     width={foreignObjectSize}
                     height={foreignObjectSize}
@@ -157,11 +157,14 @@ function AgentFlowEdgeComponent({
                         }}
                     >
                         <button
+                            type='button'
+                            aria-label='Delete edge'
+                            title='Delete edge'
                             className='edgebutton'
                             onClick={onEdgeClick}
                             style={{
-                                width: '12px',
-                                height: '12px',
+                                width: '24px',
+                                height: '24px',
                                 background: `linear-gradient(to right, ${data?.sourceColor || '#ae53ba'}, ${
                                     data?.targetColor || '#2a8af6'
                                 })`,
@@ -178,11 +181,11 @@ function AgentFlowEdgeComponent({
                                 padding: '2px'
                             }}
                             onMouseOver={(e) => {
-                                e.currentTarget.style.transform = 'scale(1.2)'
+                                e.currentTarget.style.transform = 'scale(1.15)'
                                 e.currentTarget.style.boxShadow = '0 0 8px rgba(0,0,0,0.4)'
                             }}
                             onFocus={(e) => {
-                                e.currentTarget.style.transform = 'scale(1.2)'
+                                e.currentTarget.style.transform = 'scale(1.15)'
                                 e.currentTarget.style.boxShadow = '0 0 8px rgba(0,0,0,0.4)'
                             }}
                             onMouseOut={(e) => {
@@ -194,7 +197,7 @@ function AgentFlowEdgeComponent({
                                 e.currentTarget.style.boxShadow = '0 0 4px rgba(0,0,0,0.3)'
                             }}
                         >
-                            <IconX stroke={2} size='12' color='white' />
+                            <IconX stroke={2} size='12' color='white' aria-hidden='true' />
                         </button>
                     </div>
                 </foreignObject>

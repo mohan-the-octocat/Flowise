@@ -42,6 +42,7 @@ function AgentFlowNodeComponent({ data }: AgentFlowNodeProps) {
     const error = nodeExecution?.error ?? data.error
 
     const [isHovered, setIsHovered] = useState(false)
+    const [isFocusedWithin, setIsFocusedWithin] = useState(false)
     const [warningMessage, setWarningMessage] = useState('')
     const [showInfoDialog, setShowInfoDialog] = useState(false)
 
@@ -54,6 +55,15 @@ function AgentFlowNodeComponent({ data }: AgentFlowNodeProps) {
 
     const handleDoubleClick = () => {
         openNodeEditor(data.id)
+    }
+
+    const handleConnectClick = () => {
+        ref.current?.dispatchEvent(
+            new CustomEvent('agentflow:open-connect-dialog', {
+                bubbles: true,
+                detail: { nodeId: data.id }
+            })
+        )
     }
 
     const hasValidationErrors = (data.validationErrors?.length ?? 0) > 0
@@ -75,12 +85,27 @@ function AgentFlowNodeComponent({ data }: AgentFlowNodeProps) {
     }, [data, data.name, data.version, data.warning, data.validationErrors, state.componentNodes])
 
     return (
-        <div ref={ref} onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} onDoubleClick={handleDoubleClick}>
+        <div
+            ref={ref}
+            data-node-id={data.id}
+            role='group'
+            aria-label={`${data.label} node`}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+            onFocus={() => setIsFocusedWithin(true)}
+            onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setIsFocusedWithin(false)
+                }
+            }}
+            onDoubleClick={handleDoubleClick}
+        >
             <NodeToolbarActions
                 nodeId={data.id}
                 nodeName={data.name}
-                isVisible={data.selected || isHovered}
+                isVisible={data.selected || isHovered || isFocusedWithin}
                 onInfoClick={() => setShowInfoDialog(true)}
+                onConnectClick={handleConnectClick}
             />
 
             <CardWrapper

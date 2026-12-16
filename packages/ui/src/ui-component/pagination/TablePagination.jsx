@@ -1,5 +1,5 @@
 import { Box, FormControl, MenuItem, Pagination, Select, Typography } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTheme } from '@mui/material/styles'
 import { useSelector } from 'react-redux'
 import PropTypes from 'prop-types'
@@ -10,6 +10,7 @@ const TablePagination = ({ currentPage, limit, total, onChange }) => {
     const theme = useTheme()
     const customization = useSelector((state) => state.customization)
     const borderColor = theme.palette.grey[900] + 25
+    const itemsPerPageLabelId = useId()
 
     const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE)
     const [activePage, setActivePage] = useState(1)
@@ -42,7 +43,9 @@ const TablePagination = ({ currentPage, limit, total, onChange }) => {
     return (
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Typography variant='body2'>Items per page:</Typography>
+                <Typography id={itemsPerPageLabelId} variant='body2'>
+                    Items per page:
+                </Typography>
                 <FormControl
                     variant='outlined'
                     size='small'
@@ -56,7 +59,13 @@ const TablePagination = ({ currentPage, limit, total, onChange }) => {
                         }
                     }}
                 >
-                    <Select value={itemsPerPage} onChange={handleLimitChange} displayEmpty>
+                    <Select
+                        labelId={itemsPerPageLabelId}
+                        value={itemsPerPage}
+                        onChange={handleLimitChange}
+                        displayEmpty
+                        SelectDisplayProps={{ 'aria-label': 'Items per page' }}
+                    >
                         <MenuItem value={12}>12</MenuItem>
                         <MenuItem value={24}>24</MenuItem>
                         <MenuItem value={48}>48</MenuItem>

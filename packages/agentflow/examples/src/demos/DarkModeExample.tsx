@@ -121,10 +121,13 @@ export function DarkModeExample() {
                 >
                     <span style={{ color: isDark ? '#fff' : '#333', fontWeight: 500 }}>Theme:</span>
                     <button
+                        type='button'
+                        data-testid='agentflow-theme-toggle'
+                        aria-pressed={isDark}
                         onClick={() => setIsDark(!isDark)}
                         style={{
                             padding: '8px 16px',
-                            background: isDark ? '#4DD0E1' : '#333',
+                            background: isDark ? '#4DD0E1' : '#1f2937',
                             color: isDark ? '#000' : '#fff',
                             border: 'none',
                             borderRadius: '6px',

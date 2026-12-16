@@ -84,7 +84,14 @@ const GitHubStarButton = ({ starCount, isDark }) => {
     const formattedStarCount = starCount.toLocaleString()
 
     return (
-        <Link href='https://github.com/FlowiseAI/Flowise' target='_blank' underline='none' sx={{ display: 'inline-flex' }}>
+        <Link
+            href='https://github.com/FlowiseAI/Flowise'
+            target='_blank'
+            rel='noopener noreferrer'
+            aria-label={`Star Flowise on GitHub (${formattedStarCount} stars)`}
+            underline='none'
+            sx={{ display: 'inline-flex' }}
+        >
             <Box
                 sx={{
                     display: 'flex',
@@ -108,7 +115,14 @@ const GitHubStarButton = ({ starCount, isDark }) => {
                         borderRight: `1px solid ${isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)'}`
                     }}
                 >
-                    <svg height='16' width='16' viewBox='0 0 16 16' style={{ marginRight: '4px', fill: isDark ? '#c9d1d9' : '#24292e' }}>
+                    <svg
+                        aria-hidden='true'
+                        focusable='false'
+                        height='16'
+                        width='16'
+                        viewBox='0 0 16 16'
+                        style={{ marginRight: '4px', fill: isDark ? '#c9d1d9' : '#24292e' }}
+                    >
                         <path
                             fillRule='evenodd'
                             d='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z'
@@ -140,7 +154,7 @@ GitHubStarButton.propTypes = {
     isDark: PropTypes.bool.isRequired
 }
 
-const Header = ({ handleLeftDrawerToggle }) => {
+const Header = ({ handleLeftDrawerToggle, leftDrawerOpened = false }) => {
     const theme = useTheme()
 
     const customization = useSelector((state) => state.customization)
@@ -171,8 +185,8 @@ const Header = ({ handleLeftDrawerToggle }) => {
                 key: new Date().getTime() + Math.random(),
                 variant: 'success',
                 action: (key) => (
-                    <Button style={{ color: 'white' }} onClick={() => closeSnackbar(key)}>
-                        <IconX />
+                    <Button aria-label='Dismiss notification' style={{ color: 'white' }} onClick={() => closeSnackbar(key)}>
+                        <IconX aria-hidden='true' />
                     </Button>
                 )
             }
@@ -223,7 +237,12 @@ const Header = ({ handleLeftDrawerToggle }) => {
                     <LogoSection />
                 </Box>
                 {isAuthenticated && (
-                    <ButtonBase sx={{ borderRadius: '12px', overflow: 'hidden' }}>
+                    <ButtonBase
+                        aria-label='Toggle navigation menu'
+                        aria-expanded={Boolean(leftDrawerOpened)}
+                        onClick={handleLeftDrawerToggle}
+                        sx={{ borderRadius: '12px', overflow: 'hidden' }}
+                    >
                         <Avatar
                             variant='rounded'
                             sx={{
@@ -237,10 +256,9 @@ const Header = ({ handleLeftDrawerToggle }) => {
                                     color: theme.palette.secondary.light
                                 }
                             }}
-                            onClick={handleLeftDrawerToggle}
                             color='inherit'
                         >
-                            <IconMenu2 stroke={1.5} size='1.3rem' />
+                            <IconMenu2 stroke={1.5} size='1.3rem' aria-hidden='true' />
                         </Avatar>
                     </ButtonBase>
                 )}
@@ -265,7 +283,12 @@ const Header = ({ handleLeftDrawerToggle }) => {
             )}
             {isEnterpriseLicensed && isAuthenticated && <WorkspaceSwitcher />}
             {isCloud && isAuthenticated && <OrgWorkspaceBreadcrumbs />}
-            <MaterialUISwitch checked={isDark} onChange={changeDarkMode} />
+            <MaterialUISwitch
+                checked={isDark}
+                onChange={changeDarkMode}
+                inputProps={{ 'aria-label': 'Toggle dark mode' }}
+                data-testid='theme-toggle-switch'
+            />
             <Box sx={{ ml: 2 }}></Box>
             <ProfileSection handleLogout={signOutClicked} />
         </>
@@ -273,7 +296,8 @@ const Header = ({ handleLeftDrawerToggle }) => {
 }
 
 Header.propTypes = {
-    handleLeftDrawerToggle: PropTypes.func
+    handleLeftDrawerToggle: PropTypes.func,
+    leftDrawerOpened: PropTypes.bool
 }
 
 export default Header

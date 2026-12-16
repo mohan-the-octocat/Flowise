@@ -36,10 +36,12 @@ const SSOSuccess = () => {
     }, [location.search])
 
     return (
-        <div>
-            <h1>Loading dashboard...</h1>
-            <p>Loading data...</p>
-        </div>
+        <main id='main-content' tabIndex={-1}>
+            <div role='status' aria-live='polite'>
+                <h1>Loading dashboard...</h1>
+                <p>Signing you in, please wait.</p>
+            </div>
+        </main>
     )
 }
 

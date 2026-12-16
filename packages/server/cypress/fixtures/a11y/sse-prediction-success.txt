@@ -1,0 +1,18 @@
+event: message
+data: {"event":"start","data":""}
+
+event: message
+data: {"event":"token","data":"Hello from "}
+
+event: message
+data: {"event":"token","data":"Flowise WCAG 2.1 AA "}
+
+event: message
+data: {"event":"token","data":"accessible assistant."}
+
+event: message
+data: {"event":"metadata","data":{"chatId":"a11y-e2e-chat-1","chatMessageId":"a11y-e2e-msg-1"}}
+
+event: message
+data: {"event":"end","data":"[DONE]"}
+

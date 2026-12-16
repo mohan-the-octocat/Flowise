@@ -1,0 +1,106 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+import type { FlowData } from './core/types'
+import { Agentflow } from './Agentflow'
+
+jest.mock('reactflow')
+jest.mock('axios')
+
+const twoNodeFlow: FlowData = {
+    nodes: [
+        {
+            id: 'startAgentflow_0',
+            type: 'agentflowNode',
+            position: { x: 100, y: 100 },
+            selected: true,
+            data: {
+                id: 'startAgentflow_0',
+                name: 'startAgentflow',
+                label: 'Start',
+                outputAnchors: [{ id: 'startAgentflow_0-output-0', name: 'startAgentflow', label: 'Start', type: 'startAgentflow' }]
+            }
+        },
+        {
+            id: 'llmAgentflow_0',
+            type: 'agentflowNode',
+            position: { x: 350, y: 100 },
+            selected: false,
+            data: {
+                id: 'llmAgentflow_0',
+                name: 'llmAgentflow',
+                label: 'LLM 0',
+                outputAnchors: [{ id: 'llmAgentflow_0-output-0', name: 'llmAgentflow', label: 'LLM 0', type: 'llmAgentflow' }]
+            }
+        }
+    ],
+    edges: [],
+    viewport: { x: 0, y: 0, zoom: 1 }
+}
+
+describe('Agentflow keyboard canvas integration', () => {
+    it('supports Delete + Undo snackbar, ignores Backspace, and opens Connect dialog via C and custom event', async () => {
+        const onFlowChange = jest.fn()
+        const { container } = render(<Agentflow apiBaseUrl='https://example.com' initialFlow={twoNodeFlow} onFlowChange={onFlowChange} />)
+
+        const canvas = container.querySelector('.agentflow-canvas') as HTMLElement
+        expect(canvas).toHaveAttribute('role', 'region')
+        expect(canvas).toHaveAttribute('aria-label', 'Agentflow canvas')
+
+        // Backspace is a strict no-op
+        fireEvent.keyDown(canvas, { key: 'Backspace' })
+        expect(onFlowChange).not.toHaveBeenCalled()
+
+        // Press C to open ConnectNodeDialog for selected node
+        fireEvent.keyDown(canvas, { key: 'c' })
+        await waitFor(() => {
+            expect(screen.getByRole('dialog')).toBeInTheDocument()
+            expect(screen.getByText('Connect Start')).toBeInTheDocument()
+        })
+
+        // Connect Start -> LLM 0 via keyboard dialog
+        fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+        await waitFor(() => {
+            expect(onFlowChange).toHaveBeenCalled()
+            const lastCall = onFlowChange.mock.calls[onFlowChange.mock.calls.length - 1][0]
+            expect(lastCall.edges).toHaveLength(1)
+        })
+
+        // Dispatch toolbar custom event to reopen ConnectNodeDialog
+        canvas.dispatchEvent(new CustomEvent('agentflow:open-connect-dialog', { bubbles: true, detail: { nodeId: 'startAgentflow_0' } }))
+        await waitFor(() => {
+            expect(screen.getByText('Connect Start')).toBeInTheDocument()
+        })
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+        // Delete removes selected node and shows Undo button
+        fireEvent.keyDown(canvas, { key: 'Delete' })
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+        })
+
+        // Click Undo restores the node
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+        await waitFor(() => {
+            const lastCall = onFlowChange.mock.calls[onFlowChange.mock.calls.length - 1][0]
+            expect(lastCall.nodes).toHaveLength(2)
+        })
+    })
+
+    it('blocks Delete and Connect mutations in readOnly mode while keeping shortcuts popover accessible', async () => {
+        const onFlowChange = jest.fn()
+        const { container } = render(
+            <Agentflow apiBaseUrl='https://example.com' initialFlow={twoNodeFlow} readOnly={true} onFlowChange={onFlowChange} />
+        )
+        const canvas = container.querySelector('.agentflow-canvas') as HTMLElement
+
+        fireEvent.keyDown(canvas, { key: 'Delete' })
+        fireEvent.keyDown(canvas, { key: 'c' })
+        expect(onFlowChange).not.toHaveBeenCalled()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+        fireEvent.keyDown(canvas, { key: '?' })
+        await waitFor(() => {
+            expect(screen.getByText('Canvas Keyboard Shortcuts')).toBeInTheDocument()
+        })
+    })
+})

@@ -37,6 +37,7 @@ function IterationNodeComponent({ data }: IterationNodeProps) {
     const updateNodeInternals = useUpdateNodeInternals()
 
     const [isHovered, setIsHovered] = useState(false)
+    const [isFocusedWithin, setIsFocusedWithin] = useState(false)
     const [showInfoDialog, setShowInfoDialog] = useState(false)
     const [cardDimensions, setCardDimensions] = useState({
         width: '300px',
@@ -44,6 +45,15 @@ function IterationNodeComponent({ data }: IterationNodeProps) {
     })
 
     const { openNodeEditor } = useOpenNodeEditor()
+
+    const handleConnectClick = () => {
+        ref.current?.dispatchEvent(
+            new CustomEvent('agentflow:open-connect-dialog', {
+                bubbles: true,
+                detail: { nodeId: data.id }
+            })
+        )
+    }
 
     const { nodeColor, stateColor, backgroundColor } = useNodeColors({
         nodeColor: data.color,
@@ -89,8 +99,17 @@ function IterationNodeComponent({ data }: IterationNodeProps) {
     return (
         <div
             ref={ref}
+            data-node-id={data.id}
+            role='group'
+            aria-label={`${data.label} iteration node`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            onFocus={() => setIsFocusedWithin(true)}
+            onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setIsFocusedWithin(false)
+                }
+            }}
             onDoubleClick={() => openNodeEditor(data.id)}
         >
             <NodeToolbar align='start' isVisible={true}>
@@ -110,8 +129,9 @@ function IterationNodeComponent({ data }: IterationNodeProps) {
             <NodeToolbarActions
                 nodeId={data.id}
                 nodeName={data.name}
-                isVisible={data.selected || isHovered}
+                isVisible={data.selected || isHovered || isFocusedWithin}
                 onInfoClick={() => setShowInfoDialog(true)}
+                onConnectClick={handleConnectClick}
             />
             <NodeResizer minWidth={300} minHeight={minHeight} onResizeEnd={onResizeEnd} />
             <CardWrapper

@@ -1,56 +1,68 @@
 // paper & background
 $paper: #ffffff;
 
-// primary
+// primary (WCAG 2.1 AA >= 4.5:1 on #ffffff)
 $primaryLight: #e3f2fd;
-$primaryMain: #2196f3;
-$primaryDark: #1e88e5;
+$primaryMain: #1565c0;
+$primaryDark: #0d47a1;
 $primary200: #90caf9;
 $primary800: #1565c0;
 
-// secondary
+// secondary (WCAG 2.1 AA >= 4.5:1 on #ffffff)
 $secondaryLight: #ede7f6;
-$secondaryMain: #673ab7;
-$secondaryDark: #5e35b1;
+$secondaryMain: #5e35b1;
+$secondaryDark: #4527a0;
 $secondary200: #b39ddb;
 $secondary800: #4527a0;
 
-// success Colors
+// success Colors (WCAG 2.1 AA >= 4.5:1 on #ffffff)
 $successLight: #cdf5d8;
 $success200: #69f0ae;
-$successMain: #00e676;
-$successDark: #00c853;
+$successMain: #1b8048;
+$successDark: #146c3b;
 
-// error
+// error (WCAG 2.1 AA >= 4.5:1 on #ffffff)
 $errorLight: #f3d2d2;
-$errorMain: #f44336;
-$errorDark: #c62828;
+$errorMain: #c62828;
+$errorDark: #991b1b;
 
 // orange
 $orangeLight: #fbe9e7;
-$orangeMain: #ffab91;
-$orangeDark: #d84315;
+$orangeMain: #b45309;
+$orangeDark: #9a3412;
 
-// brown
+// teal
 $tealLight: #76c893;
-$tealMain: #52b69a;
-$tealDark: #34a0a4;
+$tealMain: #0f766e;
+$tealDark: #115e59;
 
-// warning
+// warning (WCAG 2.1 AA >= 4.5:1 on #ffffff)
 $warningLight: #fff8e1;
-$warningMain: #ffe57f;
-$warningDark: #ffc107;
+$warningMain: #9c5700;
+$warningDark: #804500;
 
 // grey
 $grey50: #fafafa;
 $grey100: #f5f5f5;
 $grey200: #eeeeee;
 $grey300: #e0e0e0;
-$grey400: #c4c4c4;
-$grey500: #9e9e9e;
-$grey600: #757575;
-$grey700: #616161;
-$grey900: #212121;
+$grey400: #757575;
+$grey500: #596579;
+$grey600: #4b5565;
+$grey700: #4b5565;
+$grey900: #121926;
+
+// accessible text & control border tokens (light)
+$lightTextPrimary: #121926;
+$lightTextSecondary: #4b5565;
+$lightTextHint: #596579;
+$lightControlBorder: #757575;
+
+// dual-ring focus indicator tokens
+$focusRingOuterLight: #1565c0;
+$focusRingInnerLight: #ffffff;
+$focusRingOuterDark: #64b5f6;
+$focusRingInnerDark: #191b1f;
 
 // transparent
 $transparent: #ffffff00;
@@ -65,24 +77,46 @@ $darkPaper: #191b1f;
 $darkLevel1: #252525; // level 1
 $darkLevel2: #242424; // level 2
 
-// primary dark
+// primary dark surfaces (preserved for legacy card/canvas background slots)
 $darkPrimaryLight: #23262c;
 $darkPrimaryMain: #23262c;
 $darkPrimaryDark: #191b1f;
 $darkPrimary200: #c9d4e9;
 $darkPrimary800: #32353b;
 
+// dark mode semantic accents (WCAG 2.1 AA >= 4.5:1 on dark surfaces)
+$darkPrimaryAccentMain: #64b5f6;
+$darkPrimaryAccentDark: #42a5f5;
+$darkPrimaryContrastText: #0b1320;
+
 // secondary dark
 $darkSecondaryLight: #454c59;
-$darkSecondaryMain: #7c4dff;
-$darkSecondaryDark: #ffffff;
+$darkSecondaryMain: #b39ddb;
+$darkSecondaryDark: #a78bfa;
 $darkSecondary200: #32353b;
 $darkSecondary800: #6200ea;
+$darkSecondaryContrastText: #160c2e;
+$darkMenuSelectedText: #ffffff;
 
-// text variants
-$darkTextTitle: #d7dcec;
-$darkTextPrimary: #bdc8f0;
-$darkTextSecondary: #8492c4;
+// dark mode error / success / warning
+$darkErrorMain: #fca5a5;
+$darkErrorDark: #f87171;
+$darkErrorContrastText: #1f0a0a;
+
+$darkSuccessMain: #4ade80;
+$darkSuccessDark: #22c55e;
+$darkSuccessContrastText: #062112;
+
+$darkWarningMain: #fbbf24;
+$darkWarningDark: #f59e0b;
+$darkWarningContrastText: #1f1300;
+
+// text & control border variants (dark)
+$darkTextTitle: #f3f4f6;
+$darkTextPrimary: #f3f4f6;
+$darkTextSecondary: #b8c0cc;
+$darkTextHint: #a6b0bf;
+$darkControlBorder: #8b93a1;
 
 // ==============================|| JAVASCRIPT ||============================== //
 
@@ -120,7 +154,7 @@ $darkTextSecondary: #8492c4;
     orangeMain: $orangeMain;
     orangeDark: $orangeDark;
 
-    // orange
+    // teal
     tealLight: $tealLight;
     tealMain: $tealMain;
     tealDark: $tealDark;
@@ -141,6 +175,18 @@ $darkTextSecondary: #8492c4;
     grey700: $grey700;
     grey900: $grey900;
 
+    // light accessible text & borders
+    lightTextPrimary: $lightTextPrimary;
+    lightTextSecondary: $lightTextSecondary;
+    lightTextHint: $lightTextHint;
+    lightControlBorder: $lightControlBorder;
+
+    // focus ring tokens
+    focusRingOuterLight: $focusRingOuterLight;
+    focusRingInnerLight: $focusRingInnerLight;
+    focusRingOuterDark: $focusRingOuterDark;
+    focusRingInnerDark: $focusRingInnerDark;
+
     // ==============================|| DARK THEME VARIANTS ||============================== //
 
     // paper & background
@@ -151,10 +197,12 @@ $darkTextSecondary: #8492c4;
     darkLevel1: $darkLevel1;
     darkLevel2: $darkLevel2;
 
-    // text variants
+    // text & border variants
     darkTextTitle: $darkTextTitle;
     darkTextPrimary: $darkTextPrimary;
     darkTextSecondary: $darkTextSecondary;
+    darkTextHint: $darkTextHint;
+    darkControlBorder: $darkControlBorder;
 
     // primary dark
     darkPrimaryLight: $darkPrimaryLight;
@@ -162,6 +210,9 @@ $darkTextSecondary: #8492c4;
     darkPrimaryDark: $darkPrimaryDark;
     darkPrimary200: $darkPrimary200;
     darkPrimary800: $darkPrimary800;
+    darkPrimaryAccentMain: $darkPrimaryAccentMain;
+    darkPrimaryAccentDark: $darkPrimaryAccentDark;
+    darkPrimaryContrastText: $darkPrimaryContrastText;
 
     // secondary dark
     darkSecondaryLight: $darkSecondaryLight;
@@ -169,6 +220,19 @@ $darkTextSecondary: #8492c4;
     darkSecondaryDark: $darkSecondaryDark;
     darkSecondary200: $darkSecondary200;
     darkSecondary800: $darkSecondary800;
+    darkSecondaryContrastText: $darkSecondaryContrastText;
+    darkMenuSelectedText: $darkMenuSelectedText;
+
+    // dark semantic accents
+    darkErrorMain: $darkErrorMain;
+    darkErrorDark: $darkErrorDark;
+    darkErrorContrastText: $darkErrorContrastText;
+    darkSuccessMain: $darkSuccessMain;
+    darkSuccessDark: $darkSuccessDark;
+    darkSuccessContrastText: $darkSuccessContrastText;
+    darkWarningMain: $darkWarningMain;
+    darkWarningDark: $darkWarningDark;
+    darkWarningContrastText: $darkWarningContrastText;
 
     // transparent
     transparent: $transparent;

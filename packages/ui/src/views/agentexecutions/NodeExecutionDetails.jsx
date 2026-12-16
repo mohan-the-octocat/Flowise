@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
 import PropTypes from 'prop-types'
 import axios from 'axios'
 
 // MUI
 import {
+    Alert,
     Typography,
     Box,
     ToggleButton,
@@ -39,6 +40,8 @@ import SourceDocDialog from '@/ui-component/dialog/SourceDocDialog'
 
 import predictionApi from '@/api/prediction'
 
+const LOADING_TIMEOUT_MS = 30000
+
 export const NodeExecutionDetails = ({ data, label, status, metadata, isPublic, onProceedSuccess }) => {
     const [dataView, setDataView] = useState('rendered')
     const [openFeedbackDialog, setOpenFeedbackDialog] = useState(false)
@@ -46,12 +49,31 @@ export const NodeExecutionDetails = ({ data, label, status, metadata, isPublic, 
     const [feedbackType, setFeedbackType] = useState('')
     const [isLoading, setIsLoading] = useState(false)
     const [loadingMessage, setLoadingMessage] = useState('')
+    const [loadingTimedOut, setLoadingTimedOut] = useState(false)
     const [sourceDialogOpen, setSourceDialogOpen] = useState(false)
     const [sourceDialogProps, setSourceDialogProps] = useState({})
     const [showAllTools, setShowAllTools] = useState(false)
+    const feedbackInputRef = useRef(null)
     const customization = useSelector((state) => state.customization)
     const theme = useTheme()
     const { enqueueSnackbar } = useSnackbar()
+
+    useEffect(() => {
+        if (!isLoading) {
+            setLoadingTimedOut(false)
+            return undefined
+        }
+        const timer = setTimeout(() => {
+            setLoadingTimedOut(true)
+        }, LOADING_TIMEOUT_MS)
+        return () => clearTimeout(timer)
+    }, [isLoading])
+
+    const handleCancelLoading = () => {
+        setIsLoading(false)
+        setLoadingMessage('')
+        setLoadingTimedOut(false)
+    }
 
     // Function to get role-based colors
     const getRoleColors = (role) => {
@@ -1219,12 +1241,27 @@ export const NodeExecutionDetails = ({ data, label, status, metadata, isPublic, 
                         </Button>
                     </Box>
 
-                    <Dialog maxWidth='md' fullWidth open={openFeedbackDialog} onClose={() => !isLoading && setOpenFeedbackDialog(false)}>
+                    <Dialog
+                        maxWidth='md'
+                        fullWidth
+                        open={openFeedbackDialog}
+                        onClose={() => !isLoading && setOpenFeedbackDialog(false)}
+                        TransitionProps={{
+                            onEntered: () => {
+                                feedbackInputRef.current?.focus()
+                            }
+                        }}
+                        PaperProps={{
+                            sx: {
+                                maxWidth: 'calc(100vw - 24px)',
+                                maxHeight: 'calc(100vh - 32px)'
+                            }
+                        }}
+                    >
                         <DialogTitle variant='h5'>Provide Feedback</DialogTitle>
                         <DialogContent>
                             <TextField
-                                //eslint-disable-next-line jsx-a11y/no-autofocus
-                                autoFocus
+                                inputRef={feedbackInputRef}
                                 margin='dense'
                                 label='Feedback'
                                 fullWidth
@@ -1245,26 +1282,42 @@ export const NodeExecutionDetails = ({ data, label, status, metadata, isPublic, 
                         </DialogActions>
                     </Dialog>
 
-                    {/* Loading Dialog */}
+                    {/* Dismissible Loading Dialog with 30s timeout escape hatch (BR-04) */}
                     <Dialog
                         open={isLoading}
+                        onClose={handleCancelLoading}
+                        aria-labelledby='execution-loading-dialog-title'
                         PaperProps={{
                             style: {
                                 backgroundColor: theme.palette.background.paper,
                                 boxShadow: theme.shadows[5],
                                 borderRadius: 8,
-                                padding: 20
+                                padding: 20,
+                                maxWidth: 'calc(100vw - 24px)'
                             }
                         }}
                     >
                         <DialogContent>
-                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', p: 2 }}>
-                                <CircularProgress size={60} />
-                                <Typography variant='h6' sx={{ mt: 2 }}>
-                                    {loadingMessage}
-                                </Typography>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', p: 2, gap: 2 }}>
+                                {!loadingTimedOut ? (
+                                    <>
+                                        <CircularProgress size={60} aria-label='Loading' />
+                                        <Typography id='execution-loading-dialog-title' variant='h6' role='status' aria-live='polite'>
+                                            {loadingMessage || 'Submitting response...'}
+                                        </Typography>
+                                    </>
+                                ) : (
+                                    <Alert severity='error' role='alert'>
+                                        This request is taking longer than expected. You can cancel and try again.
+                                    </Alert>
+                                )}
                             </Box>
                         </DialogContent>
+                        <DialogActions sx={{ justifyContent: 'center' }}>
+                            <Button variant='outlined' onClick={handleCancelLoading}>
+                                Cancel
+                            </Button>
+                        </DialogActions>
                     </Dialog>
                 </>
             )}

@@ -126,7 +126,21 @@ function NodeInfoDialogComponent({ open, onClose, data }: NodeInfoDialogProps) {
     const description = data.description ?? componentDef?.description
 
     return (
-        <Dialog onClose={onClose} open={open} fullWidth maxWidth='md' aria-labelledby='node-info-dialog-title'>
+        <Dialog
+            onClose={onClose}
+            open={open}
+            fullWidth
+            maxWidth='md'
+            aria-labelledby='node-info-dialog-title'
+            PaperProps={{
+                sx: { maxWidth: 'calc(100vw - 24px)' }
+            }}
+            onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                    e.stopPropagation()
+                }
+            }}
+        >
             <DialogTitle sx={{ fontSize: '1rem' }} id='node-info-dialog-title'>
                 {data.name && data.label && (
                     <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
@@ -183,12 +197,12 @@ function NodeInfoDialogComponent({ open, onClose, data }: NodeInfoDialogProps) {
                             </Typography>
                             <Box sx={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: 1 }}>
                                 <InfoBadge label={data.id} bgColor='rgb(254,252,191)' textColor='rgb(116,66,16)' />
-                                {version != null && <InfoBadge label={`version ${version}`} bgColor='#e9edc9' textColor='#606c38' />}
+                                {version != null && <InfoBadge label={`version ${version}`} bgColor='#e9edc9' textColor='#3d4623' />}
                                 {badge && (
                                     <InfoBadge
                                         label={badge}
-                                        bgColor={badge === 'DEPRECATING' ? '#ffe57f' : '#52b69a'}
-                                        textColor={badge === 'DEPRECATING' ? 'inherit' : 'white'}
+                                        bgColor={badge === 'DEPRECATING' ? '#ffe57f' : '#1b7a5e'}
+                                        textColor={badge === 'DEPRECATING' ? '#111827' : 'white'}
                                     />
                                 )}
                                 {tags?.map((tag, index) => (
@@ -207,7 +221,7 @@ function NodeInfoDialogComponent({ open, onClose, data }: NodeInfoDialogProps) {
                                 color='primary'
                                 title='Open Documentation'
                                 onClick={() => window.open(documentation, '_blank', 'noopener,noreferrer')}
-                                startIcon={<IconBook2 />}
+                                startIcon={<IconBook2 aria-hidden='true' />}
                             >
                                 Documentation
                             </Button>
@@ -234,7 +248,14 @@ function NodeConfigTable({ config }: { config: NodeConfigEntry[] }) {
     // Typically: label, name, type, enabled
 
     return (
-        <TableContainer component={Paper} elevation={0} sx={{ boxShadow: 'none' }}>
+        <TableContainer
+            component={Paper}
+            elevation={0}
+            tabIndex={0}
+            role='region'
+            aria-label='Node configuration table'
+            sx={{ boxShadow: 'none' }}
+        >
             <Table sx={{ minWidth: 650, '& td, & th': { borderColor: 'divider' } }} aria-label='Node configuration'>
                 <TableHead>
                     <TableRow>
@@ -247,7 +268,9 @@ function NodeConfigTable({ config }: { config: NodeConfigEntry[] }) {
                                             title='If enabled, this variable can be overridden in API calls and embeds. If disabled, any overrides will be ignored. To change this, go to Security settings in Chatflow Configuration.'
                                             arrow
                                         >
-                                            <IconInfoCircle size={16} style={{ cursor: 'help', opacity: 0.6 }} />
+                                            <IconButton size='small' aria-label='Override information' sx={{ minWidth: 24, minHeight: 24 }}>
+                                                <IconInfoCircle size={16} aria-hidden='true' />
+                                            </IconButton>
                                         </Tooltip>
                                     </Box>
                                 ) : (
@@ -286,8 +309,8 @@ function renderConfigCell(key: string, row: NodeConfigEntry) {
             <Stack direction='row' alignItems='center' spacing={1}>
                 <Typography variant='body2'>{String(value)}</Typography>
                 <Tooltip title={<SchemaTooltipContent schema={row.schema} />} placement='right'>
-                    <IconButton sx={{ height: 15, width: 15 }}>
-                        <Info sx={{ height: 15, width: 15 }} />
+                    <IconButton aria-label='View parameter schema' sx={{ minHeight: 24, minWidth: 24, p: 0.5 }}>
+                        <Info aria-hidden='true' sx={{ height: 15, width: 15 }} />
                     </IconButton>
                 </Tooltip>
             </Stack>

@@ -54,12 +54,12 @@ export default function themeTypography(theme) {
         body1: {
             fontSize: '0.875rem',
             fontWeight: 400,
-            lineHeight: '1.334em'
+            lineHeight: 1.5
         },
         body2: {
             letterSpacing: '0em',
             fontWeight: 400,
-            lineHeight: '1.5em',
+            lineHeight: 1.5,
             color: theme.darkTextPrimary
         },
         button: {

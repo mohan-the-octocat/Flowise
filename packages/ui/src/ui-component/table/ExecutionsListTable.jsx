@@ -153,8 +153,14 @@ export const ExecutionsListTable = ({ data, isLoading, onExecutionRowClick, onSe
 
     return (
         <>
-            <TableContainer sx={{ border: 1, borderColor: theme.palette.grey[900] + 25, borderRadius: 2 }} component={Paper}>
-                <Table sx={{ minWidth: 650 }} size='small' aria-label='a dense table'>
+            <TableContainer
+                tabIndex={0}
+                role='region'
+                aria-label='Executions table'
+                sx={{ border: 1, borderColor: theme.palette.grey[900] + 25, borderRadius: 2 }}
+                component={Paper}
+            >
+                <Table sx={{ minWidth: 650 }} size='small' aria-label='Executions'>
                     <TableHead
                         sx={{
                             backgroundColor: customization.isDarkMode ? theme.palette.common.black : theme.palette.grey[100],

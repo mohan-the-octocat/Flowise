@@ -246,7 +246,8 @@ const Variables = () => {
                                     <img
                                         style={{ objectFit: 'cover', height: '20vh', width: 'auto' }}
                                         src={VariablesEmptySVG}
-                                        alt='VariablesEmptySVG'
+                                        alt=''
+                                        aria-hidden='true'
                                     />
                                 </Box>
                                 <div>No Variables Yet</div>
@@ -254,10 +255,13 @@ const Variables = () => {
                         ) : (
                             <>
                                 <TableContainer
+                                    tabIndex={0}
+                                    role='region'
+                                    aria-label='Variables table'
                                     sx={{ border: 1, borderColor: theme.palette.grey[900] + 25, borderRadius: 2 }}
                                     component={Paper}
                                 >
-                                    <Table sx={{ minWidth: 650 }} aria-label='simple table'>
+                                    <Table sx={{ minWidth: 650 }} aria-label='Variables'>
                                         <TableHead
                                             sx={{
                                                 backgroundColor: customization.isDarkMode
@@ -273,10 +277,14 @@ const Variables = () => {
                                                 <StyledTableCell>Last Updated</StyledTableCell>
                                                 <StyledTableCell>Created</StyledTableCell>
                                                 <Available permissionId={'variables:update'}>
-                                                    <StyledTableCell> </StyledTableCell>
+                                                    <StyledTableCell>
+                                                        <span className='sr-only'>Edit</span>
+                                                    </StyledTableCell>
                                                 </Available>
                                                 <Available permissionId={'variables:delete'}>
-                                                    <StyledTableCell> </StyledTableCell>
+                                                    <StyledTableCell>
+                                                        <span className='sr-only'>Delete</span>
+                                                    </StyledTableCell>
                                                 </Available>
                                             </TableRow>
                                         </TableHead>
@@ -362,6 +370,7 @@ const Variables = () => {
                                                                         }}
                                                                     >
                                                                         <IconVariable
+                                                                            aria-hidden='true'
                                                                             style={{
                                                                                 width: '100%',
                                                                                 height: '100%',
@@ -389,8 +398,13 @@ const Variables = () => {
                                                             </StyledTableCell>
                                                             <Available permission={'variables:create,variables:update'}>
                                                                 <StyledTableCell>
-                                                                    <IconButton title='Edit' color='primary' onClick={() => edit(variable)}>
-                                                                        <IconEdit />
+                                                                    <IconButton
+                                                                        title='Edit'
+                                                                        aria-label={`Edit variable ${variable.name}`}
+                                                                        color='primary'
+                                                                        onClick={() => edit(variable)}
+                                                                    >
+                                                                        <IconEdit aria-hidden='true' />
                                                                     </IconButton>
                                                                 </StyledTableCell>
                                                             </Available>
@@ -398,10 +412,11 @@ const Variables = () => {
                                                                 <StyledTableCell>
                                                                     <IconButton
                                                                         title='Delete'
+                                                                        aria-label={`Delete variable ${variable.name}`}
                                                                         color='error'
                                                                         onClick={() => deleteVariable(variable)}
                                                                     >
-                                                                        <IconTrash />
+                                                                        <IconTrash aria-hidden='true' />
                                                                     </IconButton>
                                                                 </StyledTableCell>
                                                             </Available>

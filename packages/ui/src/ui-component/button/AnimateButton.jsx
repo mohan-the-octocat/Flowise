@@ -2,10 +2,13 @@ import PropTypes from 'prop-types'
 import { forwardRef } from 'react'
 // third-party
 import { motion, useCycle } from 'framer-motion'
+import useReducedMotion from '@/hooks/useReducedMotion'
 
 // ==============================|| ANIMATION BUTTON ||============================== //
 
 const AnimateButton = forwardRef(function AnimateButton({ children, type, direction, offset, scale }, ref) {
+    const prefersReducedMotion = useReducedMotion()
+
     let offset1
     let offset2
     switch (direction) {
@@ -24,6 +27,10 @@ const AnimateButton = forwardRef(function AnimateButton({ children, type, direct
 
     const [x, cycleX] = useCycle(offset1, offset2)
     const [y, cycleY] = useCycle(offset1, offset2)
+
+    if (prefersReducedMotion) {
+        return <div ref={ref}>{children}</div>
+    }
 
     switch (type) {
         case 'rotate':

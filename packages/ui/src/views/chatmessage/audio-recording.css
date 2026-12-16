@@ -154,9 +154,13 @@
     .close-browser-not-supported-box:hover {
         background-color: #92a5a45c;
     }
-    .close-browser-not-supported-box:focus {
+    .close-browser-not-supported-box:focus:not(:focus-visible) {
         outline: none;
         border: none;
+    }
+    .close-browser-not-supported-box:focus-visible {
+        outline: 2px solid #1d4ed8;
+        outline-offset: 2px;
     }
     .audio-element.hide {
         display: none;

@@ -41,17 +41,19 @@ const ViewHeader = ({
                 sx={{
                     p: 0,
                     display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 1.5,
                     justifyContent: 'space-between',
                     width: '100%'
                 }}
             >
-                <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', minWidth: 0 }}>
                     {isBackButton && (
-                        <StyledFab sx={{ mr: 3 }} size='small' color='secondary' aria-label='back' title='Back' onClick={onBack}>
-                            <IconArrowLeft />
+                        <StyledFab sx={{ mr: 3 }} size='small' color='secondary' aria-label='Back' title='Back' onClick={onBack}>
+                            <IconArrowLeft aria-hidden='true' />
                         </StyledFab>
                     )}
-                    <Box sx={{ display: 'flex', alignItems: 'start', flexDirection: 'column' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'start', flexDirection: 'column', minWidth: 0 }}>
                         <Typography
                             sx={{
                                 fontSize: '1.8rem',
@@ -62,7 +64,7 @@ const ViewHeader = ({
                                 textOverflow: 'ellipsis',
                                 overflow: 'hidden',
                                 flex: 1,
-                                maxWidth: 'calc(100vh - 100px)'
+                                maxWidth: 'min(100%, calc(100vh - 100px))'
                             }}
                             variant='h1'
                         >
@@ -80,7 +82,7 @@ const ViewHeader = ({
                                     textOverflow: 'ellipsis',
                                     overflow: 'hidden',
                                     flex: 1,
-                                    maxWidth: 'calc(100vh - 100px)'
+                                    maxWidth: 'min(100%, calc(100vh - 100px))'
                                 }}
                             >
                                 {description}
@@ -88,18 +90,20 @@ const ViewHeader = ({
                         )}
                     </Box>
                     {isEditButton && (
-                        <IconButton sx={{ ml: 3 }} color='secondary' title='Edit' onClick={onEdit}>
-                            <IconEdit />
+                        <IconButton sx={{ ml: 3 }} color='secondary' aria-label='Edit' title='Edit' onClick={onEdit}>
+                            <IconEdit aria-hidden='true' />
                         </IconButton>
                     )}
                 </Box>
-                <Box sx={{ height: 40, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ minHeight: 40, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, maxWidth: '100%' }}>
                     {search && (
                         <OutlinedInput
                             inputRef={searchInputRef}
                             size='small'
+                            inputProps={{ 'aria-label': searchPlaceholder }}
                             sx={{
-                                width: '325px',
+                                width: { xs: '100%', sm: '325px' },
+                                maxWidth: '100%',
                                 height: '100%',
                                 display: { xs: 'none', sm: 'flex' },
                                 borderRadius: 2,
@@ -114,14 +118,14 @@ const ViewHeader = ({
                             startAdornment={
                                 <Box
                                     sx={{
-                                        color: theme.palette.grey[400],
+                                        color: theme.palette.text.secondary,
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         mr: 1
                                     }}
                                 >
-                                    <IconSearch style={{ color: 'inherit', width: 16, height: 16 }} />
+                                    <IconSearch aria-hidden='true' style={{ color: 'inherit', width: 16, height: 16 }} />
                                 </Box>
                             }
                             type='search'

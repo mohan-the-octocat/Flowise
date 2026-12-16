@@ -52,6 +52,10 @@ const MarketplaceCanvasNode = ({ data }) => {
     return (
         <>
             <CardWrapper
+                data-node-id={data.id}
+                tabIndex={0}
+                role='group'
+                aria-label={`${data.label || data.name} (read-only template node)`}
                 content={false}
                 sx={{
                     padding: 0,
@@ -74,7 +78,8 @@ const MarketplaceCanvasNode = ({ data }) => {
                                 <img
                                     style={{ width: '100%', height: '100%', padding: 5, objectFit: 'contain' }}
                                     src={`${baseURL}/api/v1/node-icon/${data.name}`}
-                                    alt='Notification'
+                                    alt=''
+                                    aria-hidden='true'
                                 />
                             </div>
                         </Box>

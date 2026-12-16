@@ -2,7 +2,7 @@ import PropTypes from 'prop-types'
 
 // material-ui
 import { useTheme } from '@mui/material/styles'
-import { Divider, List, Typography } from '@mui/material'
+import { Divider, List, ListItem, ListSubheader, Typography } from '@mui/material'
 
 // project imports
 import NavItem from '../NavItem'
@@ -28,9 +28,11 @@ const NavGroup = ({ item }) => {
                 return <NavItem key={menu.id} item={menu} level={level} navType='MENU' />
             default:
                 return (
-                    <Typography key={menu.id} variant='h6' color='error' align='center'>
-                        Menu Items Error
-                    </Typography>
+                    <ListItem key={menu.id} disablePadding sx={{ display: 'block' }}>
+                        <Typography variant='h6' color='error' align='center'>
+                            Menu Items Error
+                        </Typography>
+                    </ListItem>
                 )
         }
     }
@@ -73,14 +75,21 @@ const NavGroup = ({ item }) => {
             <List
                 subheader={
                     item.title && (
-                        <Typography variant='caption' sx={{ ...theme.typography.menuCaption }} display='block' gutterBottom>
-                            {item.title}
-                            {item.caption && (
-                                <Typography variant='caption' sx={{ ...theme.typography.subMenuCaption }} display='block' gutterBottom>
-                                    {item.caption}
-                                </Typography>
-                            )}
-                        </Typography>
+                        <ListSubheader
+                            component='li'
+                            disableGutters
+                            disableSticky
+                            sx={{ backgroundColor: 'transparent', lineHeight: 'normal', p: 0 }}
+                        >
+                            <Typography variant='caption' sx={{ ...theme.typography.menuCaption }} display='block' gutterBottom>
+                                {item.title}
+                                {item.caption && (
+                                    <Typography variant='caption' sx={{ ...theme.typography.subMenuCaption }} display='block' gutterBottom>
+                                        {item.caption}
+                                    </Typography>
+                                )}
+                            </Typography>
+                        </ListSubheader>
                     )
                 }
                 sx={{ p: '16px', py: 2, display: 'flex', flexDirection: 'column', gap: 1 }}
@@ -96,9 +105,21 @@ const NavGroup = ({ item }) => {
                             <Divider sx={{ height: '1px', borderColor: theme.palette.grey[900] + 25, my: 0 }} />
                             <List
                                 subheader={
-                                    <Typography variant='caption' sx={{ ...theme.typography.subMenuCaption }} display='block' gutterBottom>
-                                        {group.title}
-                                    </Typography>
+                                    <ListSubheader
+                                        component='li'
+                                        disableGutters
+                                        disableSticky
+                                        sx={{ backgroundColor: 'transparent', lineHeight: 'normal', p: 0 }}
+                                    >
+                                        <Typography
+                                            variant='caption'
+                                            sx={{ ...theme.typography.subMenuCaption }}
+                                            display='block'
+                                            gutterBottom
+                                        >
+                                            {group.title}
+                                        </Typography>
+                                    </ListSubheader>
                                 }
                                 sx={{ p: '16px', py: 2, display: 'flex', flexDirection: 'column', gap: 1 }}
                             >

@@ -67,7 +67,7 @@ const Sidebar = ({ drawerOpen, drawerToggle, window, bannerOffset = 0 }) => {
                 flexShrink: { md: 0 },
                 width: matchUpMd ? drawerWidth : 'auto'
             }}
-            aria-label='mailbox folders'
+            aria-label='Main menu'
         >
             {isAuthenticated && (
                 <Drawer

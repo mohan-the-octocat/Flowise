@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import ReactFlow, { Background, Controls, MiniMap, ReactFlowProvider, useEdgesState, useNodesState } from 'reactflow'
 
-import { Alert, Snackbar } from '@mui/material'
+import { Alert, Button, Snackbar } from '@mui/material'
 import { IconRefreshAlert, IconSparkles } from '@tabler/icons-react'
 
 import { tokens } from './core/theme'
@@ -11,12 +11,16 @@ import { applyValidationErrorsToNodes, validateFlow } from './core/validation'
 import {
     AgentflowHeader,
     ConnectionLine,
+    ConnectNodeDialog,
     createHeaderProps,
     edgeTypes,
+    KeyboardShortcutsPopover,
     nodeTypes,
     useDragAndDrop,
     useFlowHandlers,
-    useFlowNodes
+    useFlowNodes,
+    useKeyboardCanvas,
+    useOpenNodeEditor
 } from './features/canvas'
 import { ValidationFeedback } from './features/canvas/components'
 import { GenerateFlowDialog } from './features/generator'
@@ -169,6 +173,50 @@ function AgentflowCanvas({
         onConstraintViolation: handleConstraintViolation
     })
 
+    // Open node editor helper
+    const { openNodeEditor } = useOpenNodeEditor()
+
+    // Keyboard canvas authoring, fail-closed guards, Undo, nudging & live announcements
+    const {
+        undoState,
+        handleUndoDelete,
+        handleCloseUndoSnackbar,
+        connectSourceNodeId,
+        openConnectDialog,
+        closeConnectDialog,
+        shortcutsOpen,
+        toggleShortcuts,
+        closeShortcuts,
+        liveAnnouncement,
+        alertAnnouncement,
+        handleKeyboardAddNode
+    } = useKeyboardCanvas({
+        nodes: nodes as FlowNode[],
+        edges: edges as FlowEdge[],
+        readOnly,
+        containerRef: reactFlowWrapper,
+        setLocalNodes: setLocalNodes as React.Dispatch<React.SetStateAction<FlowNode[]>>,
+        setLocalEdges: setLocalEdges as React.Dispatch<React.SetStateAction<FlowEdge[]>>,
+        onAddNode: handleAddNode,
+        onOpenEditNode: openNodeEditor,
+        onFlowChange
+    })
+
+    // Listen for toolbar "Connect output" events dispatched from nodes
+    useEffect(() => {
+        const container = reactFlowWrapper.current
+        if (!container) return
+
+        const onOpenConnect = (event: Event) => {
+            const customEvent = event as CustomEvent<{ nodeId?: string }>
+            if (customEvent.detail?.nodeId) {
+                openConnectDialog(customEvent.detail.nodeId)
+            }
+        }
+        container.addEventListener('agentflow:open-connect-dialog', onOpenConnect)
+        return () => container.removeEventListener('agentflow:open-connect-dialog', onOpenConnect)
+    }, [openConnectDialog])
+
     // Drag and drop handlers
     const { handleDragOver, handleDrop } = useDragAndDrop({
         nodes: nodes as FlowNode[],
@@ -254,6 +302,8 @@ function AgentflowCanvas({
                 {/* Canvas */}
                 <div
                     className='agentflow-canvas'
+                    role='region'
+                    aria-label='Agentflow canvas'
                     data-dark-mode={isDarkMode}
                     ref={reactFlowWrapper}
                     onDragOver={handleDragOver}
@@ -261,7 +311,7 @@ function AgentflowCanvas({
                 >
                     {/* Add Nodes Drawer - positioned at top left */}
                     {!readOnly && showDefaultPalette && (
-                        <AddNodesDrawer nodes={availableNodes} onNodeClick={(node) => handleAddNode(node.name)} />
+                        <AddNodesDrawer nodes={availableNodes} onNodeClick={(node) => handleKeyboardAddNode(node.name)} />
                     )}
 
                     {/* Generate Flow Button - positioned at top left, next to Add Nodes button (v2 style) */}
@@ -308,26 +358,30 @@ function AgentflowCanvas({
                     )}
 
                     {/* Canvas action buttons - positioned at top right */}
-                    {!readOnly && (
-                        <div
-                            style={{
-                                position: 'absolute',
-                                right: 20,
-                                top: 20,
-                                zIndex: tokens.zIndex.canvasButton,
-                                display: 'flex',
-                                gap: 8
-                            }}
-                        >
-                            <ValidationFeedback
-                                nodes={nodes as FlowNode[]}
-                                edges={edges as FlowEdge[]}
-                                availableNodes={availableNodes}
-                                setNodes={setLocalNodes as React.Dispatch<React.SetStateAction<FlowNode[]>>}
-                            />
-                            {canvasActions}
-                        </div>
-                    )}
+                    <div
+                        style={{
+                            position: 'absolute',
+                            right: 20,
+                            top: 20,
+                            zIndex: tokens.zIndex.canvasButton,
+                            display: 'flex',
+                            gap: 8,
+                            alignItems: 'center'
+                        }}
+                    >
+                        <KeyboardShortcutsPopover open={shortcutsOpen} onToggle={toggleShortcuts} onClose={closeShortcuts} />
+                        {!readOnly && (
+                            <>
+                                <ValidationFeedback
+                                    nodes={nodes as FlowNode[]}
+                                    edges={edges as FlowEdge[]}
+                                    availableNodes={availableNodes}
+                                    setNodes={setLocalNodes as React.Dispatch<React.SetStateAction<FlowNode[]>>}
+                                />
+                                {canvasActions}
+                            </>
+                        )}
+                    </div>
 
                     <ReactFlow
                         nodes={nodes}
@@ -340,6 +394,7 @@ function AgentflowCanvas({
                         nodeTypes={nodeTypes}
                         edgeTypes={edgeTypes}
                         connectionLineComponent={ConnectionLine}
+                        deleteKeyCode={null}
                         fitView
                         nodesDraggable={!readOnly}
                         nodesConnectable={!readOnly}
@@ -364,6 +419,39 @@ function AgentflowCanvas({
             {/* Edit Node Dialog */}
             <EditNodeDialog show={state.editingNodeId !== null} dialogProps={state.editDialogProps || {}} onCancel={closeEditDialog} />
 
+            {/* Keyboard Connect Node Dialog */}
+            <ConnectNodeDialog
+                open={connectSourceNodeId !== null}
+                sourceNodeId={connectSourceNodeId}
+                nodes={nodes as FlowNode[]}
+                edges={edges as FlowEdge[]}
+                onConnect={handleConnect}
+                onClose={closeConnectDialog}
+            />
+
+            {/* Undo Delete Snackbar */}
+            <Snackbar
+                open={undoState !== null}
+                autoHideDuration={8000}
+                onClose={handleCloseUndoSnackbar}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+            >
+                <Alert
+                    onClose={handleCloseUndoSnackbar}
+                    severity='info'
+                    variant='filled'
+                    role='status'
+                    action={
+                        <Button color='inherit' size='small' onClick={handleUndoDelete}>
+                            Undo
+                        </Button>
+                    }
+                    sx={{ width: '100%' }}
+                >
+                    Deleted {undoState?.label}
+                </Alert>
+            </Snackbar>
+
             {/* Constraint Violation Snackbar */}
             <Snackbar
                 open={snackbar.open}
@@ -371,10 +459,18 @@ function AgentflowCanvas({
                 onClose={handleSnackbarClose}
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
             >
-                <Alert onClose={handleSnackbarClose} severity='error' variant='filled' sx={{ width: '100%' }}>
+                <Alert onClose={handleSnackbarClose} severity='error' variant='filled' role='alert' sx={{ width: '100%' }}>
                     {snackbar.message}
                 </Alert>
             </Snackbar>
+
+            {/* Screen-reader live regions for canvas keyboard announcements */}
+            <div role='status' aria-live='polite' aria-atomic='true' className='sr-only'>
+                {liveAnnouncement}
+            </div>
+            <div role='alert' aria-live='assertive' aria-atomic='true' className='sr-only'>
+                {alertAnnouncement}
+            </div>
         </div>
     )
 }

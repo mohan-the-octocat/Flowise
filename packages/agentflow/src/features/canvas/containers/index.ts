@@ -1,5 +1,6 @@
 export { AgentFlowEdge } from './AgentFlowEdge'
 export { AgentFlowNode } from './AgentFlowNode'
+export { ConnectNodeDialog } from './ConnectNodeDialog'
 export { IterationNode } from './IterationNode'
 export { NodeInfoDialog } from './NodeInfoDialog'
 export { StickyNote } from './StickyNote'
