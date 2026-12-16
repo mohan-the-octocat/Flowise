@@ -1,0 +1,122 @@
+name: "Narada SDLC"
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "GitHub Issue number"
+        required: true
+        type: number
+      gate_mode:
+        description: "Execution mode"
+        required: false
+        default: "autonomous"
+        type: choice
+        options: [autonomous, gated]
+      phase:
+        description: "Pipeline phase"
+        required: false
+        default: "all"
+        type: choice
+        options: [all, blueprint, implement, merge]
+      auto_merge:
+        description: "Auto-merge PR when QA & Dual Reviews pass (autonomous mode)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: narada-issue-${{ github.event.issue.number || inputs.issue_number }}
+  cancel-in-progress: false
+
+jobs:
+  narada:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' && github.event.label.name == 'Narada') ||
+      (github.event_name == 'issue_comment' && (
+        startsWith(github.event.comment.body, '/narada run') ||
+        startsWith(github.event.comment.body, '/narada approve') ||
+        startsWith(github.event.comment.body, '/narada merge')
+      ))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+      NODE_OPTIONS: "--max_old_space_size=4096"
+    steps:
+      - name: Determine issue number and phase
+        id: ctx
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ISSUE_NUM: ${{ github.event.issue.number || inputs.issue_number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          INPUT_GATE_MODE: ${{ inputs.gate_mode || 'autonomous' }}
+          INPUT_PHASE: ${{ inputs.phase || 'all' }}
+          INPUT_AUTO_MERGE: ${{ inputs.auto_merge }}
+        run: |
+          set -euo pipefail
+          GATE_MODE="${INPUT_GATE_MODE}"
+          PHASE="${INPUT_PHASE}"
+          AUTO_MERGE="${INPUT_AUTO_MERGE:-false}"
+          if [ "${EVENT_NAME}" = "issue_comment" ]; then
+            case "${COMMENT_BODY}" in
+              "/narada approve"*) GATE_MODE="gated"; PHASE="implement" ;;
+              "/narada merge"*)   GATE_MODE="gated"; PHASE="merge" ;;
+              "/narada run"*)     PHASE="all" ;;
+            esac
+          fi
+          echo "issue_number=${ISSUE_NUM}" >> "${GITHUB_OUTPUT}"
+          echo "gate_mode=${GATE_MODE}" >> "${GITHUB_OUTPUT}"
+          echo "phase=${PHASE}" >> "${GITHUB_OUTPUT}"
+          echo "auto_merge=${AUTO_MERGE}" >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - name: Set up pnpm 10.26.0
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.26.0
+
+      - name: Set up Node.js 24.15.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+          cache: "pnpm"
+          cache-dependency-path: "pnpm-lock.yaml"
+
+      - name: Install workspace dependencies
+        shell: bash
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Narada 6-Step Software Factory
+        uses: mohan-the-octocat/narada@v1
+        with:
+          issue-number: ${{ steps.ctx.outputs.issue_number }}
+          github-token: ${{ github.token }}
+          gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
+          gate-mode: ${{ steps.ctx.outputs.gate_mode }}
+          phase: ${{ steps.ctx.outputs.phase }}
+          auto-merge: ${{ steps.ctx.outputs.auto_merge }}
+          post-step-updates: "true"
+          cross-review-mode: "auto"
+          cross-review-provider: "antigravity_sdk"
+          sec-cross-model: "gemini-4-neon"
+          release-cross-model: "gemini-4-carbon"
+          max-tool-calls: "500"
+          max-model-calls: "200"
+          merge-method: "squash"
