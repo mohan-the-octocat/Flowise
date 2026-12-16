@@ -1,6 +1,7 @@
 export type { AgentflowHeaderProps } from './AgentflowHeader'
 export { AgentflowHeader, createHeaderProps } from './AgentflowHeader'
 export { ConnectionLine } from './ConnectionLine'
+export { KeyboardShortcutsPopover } from './KeyboardShortcutsPopover'
 export { NodeIcon } from './NodeIcon'
 export { NodeInputHandle } from './NodeInputHandle'
 export { NodeModelConfigs } from './NodeModelConfigs'

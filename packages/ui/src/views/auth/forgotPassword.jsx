@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 // material-ui
@@ -29,9 +29,11 @@ import { IconCircleCheck, IconExclamationCircle } from '@tabler/icons-react'
 const ForgotPasswordPage = () => {
     const theme = useTheme()
     useNotifier()
+    const emailId = useId()
+    const helpId = useId()
 
     const usernameInput = {
-        label: 'Username',
+        label: 'Email',
         name: 'username',
         type: 'email',
         placeholder: 'user@company.com'
@@ -65,13 +67,9 @@ const ForgotPasswordPage = () => {
 
     useEffect(() => {
         if (forgotPasswordApi.error) {
-            const errMessage =
-                typeof forgotPasswordApi.error.response.data === 'object'
-                    ? forgotPasswordApi.error.response.data.message
-                    : forgotPasswordApi.error.response.data
             setResponseMsg({
                 type: 'error',
-                msg: errMessage ?? 'Failed to send instructions, please contact your administrator.'
+                msg: 'Unable to process password reset request. Please try again or contact your administrator.'
             })
             setLoading(false)
         }
@@ -82,7 +80,7 @@ const ForgotPasswordPage = () => {
         if (forgotPasswordApi.data) {
             setResponseMsg({
                 type: 'success',
-                msg: 'Password reset instructions sent to the email.'
+                msg: 'If an account matches that email address, password reset instructions have been sent.'
             })
             setLoading(false)
         }
@@ -91,26 +89,26 @@ const ForgotPasswordPage = () => {
 
     return (
         <>
-            <MainCard>
-                <Stack flexDirection='column' sx={{ width: '480px', gap: 3 }}>
+            <MainCard sx={{ width: '100%', maxWidth: '540px' }}>
+                <Stack flexDirection='column' sx={{ width: '100%', maxWidth: '480px', gap: 3 }}>
                     {responseMsg && responseMsg?.type === 'error' && (
-                        <Alert icon={<IconExclamationCircle />} variant='filled' severity='error'>
+                        <Alert role='alert' icon={<IconExclamationCircle aria-hidden='true' />} variant='filled' severity='error'>
                             {responseMsg.msg}
                         </Alert>
                     )}
                     {authRateLimitError && (
-                        <Alert icon={<IconExclamationCircle />} variant='filled' severity='error'>
+                        <Alert role='alert' icon={<IconExclamationCircle aria-hidden='true' />} variant='filled' severity='error'>
                             {authRateLimitError}
                         </Alert>
                     )}
                     {responseMsg && responseMsg?.type !== 'error' && (
-                        <Alert icon={<IconCircleCheck />} variant='filled' severity='success'>
+                        <Alert role='status' icon={<IconCircleCheck aria-hidden='true' />} variant='filled' severity='success'>
                             {responseMsg.msg}
                         </Alert>
                     )}
                     <Stack sx={{ gap: 1 }}>
                         <Typography variant='h1'>Forgot Password?</Typography>
-                        <Typography variant='body2' sx={{ color: theme.palette.grey[600] }}>
+                        <Typography variant='body2' sx={{ color: theme.palette.text.secondary }}>
                             Have a reset password code?{' '}
                             <Link style={{ color: theme.palette.primary.main }} to='/reset-password'>
                                 Change your password here
@@ -118,24 +116,30 @@ const ForgotPasswordPage = () => {
                             .
                         </Typography>
                     </Stack>
-                    <form onSubmit={sendResetRequest}>
+                    <form onSubmit={sendResetRequest} noValidate>
                         <Stack sx={{ width: '100%', flexDirection: 'column', alignItems: 'left', justifyContent: 'center', gap: 2 }}>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Email<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={emailId}>
+                                        Email
+                                        <span style={{ color: theme.palette.error.main }} aria-hidden='true'>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
-                                    <Typography align='left'></Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={emailId}
                                     inputParam={usernameInput}
+                                    autoComplete='email'
+                                    required
+                                    ariaDescribedBy={isEnterpriseLicensed ? helpId : undefined}
                                     onChange={(newValue) => setUsernameVal(newValue)}
                                     value={usernameVal}
                                     showDialog={false}
                                 />
                                 {isEnterpriseLicensed && (
-                                    <Typography variant='caption'>
+                                    <Typography id={helpId} variant='caption'>
                                         <i>If you forgot the email you used for signing up, please contact your administrator.</i>
                                     </Typography>
                                 )}

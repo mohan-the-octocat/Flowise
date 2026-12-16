@@ -10,6 +10,8 @@ import { AppBar, Box, CssBaseline, Toolbar, useMediaQuery } from '@mui/material'
 import Header from './Header'
 import Sidebar from './Sidebar'
 import AnnouncementBanner from './AnnouncementBanner'
+import SkipNavLink from '@/ui-component/extended/SkipNavLink'
+import { useRouteDocumentTitle } from '@/hooks/useDocumentTitle'
 import { drawerWidth, headerHeight } from '@/store/constant'
 import { SET_MENU } from '@/store/actions'
 
@@ -66,6 +68,7 @@ const Main = styled('main', { shouldForwardProp: (prop) => prop !== 'open' && pr
 const MainLayout = () => {
     const theme = useTheme()
     const matchDownMd = useMediaQuery(theme.breakpoints.down('lg'))
+    useRouteDocumentTitle()
 
     // Handle left drawer
     const leftDrawerOpened = useSelector((state) => state.customization.opened)
@@ -89,8 +92,10 @@ const MainLayout = () => {
     return (
         <Box sx={{ display: 'flex' }}>
             <CssBaseline />
+            <SkipNavLink />
             {/* header */}
             <AppBar
+                component='header'
                 enableColorOnDark
                 position='fixed'
                 color='inherit'
@@ -102,7 +107,7 @@ const MainLayout = () => {
             >
                 {!bannerDismissed && <AnnouncementBanner onClose={handleDismissBanner} />}
                 <Toolbar sx={{ height: `${headerHeight}px`, borderBottom: '1px solid', borderColor: theme.palette.grey[900] + 25 }}>
-                    <Header handleLeftDrawerToggle={handleLeftDrawerToggle} />
+                    <Header handleLeftDrawerToggle={handleLeftDrawerToggle} leftDrawerOpened={leftDrawerOpened} />
                 </Toolbar>
             </AppBar>
 
@@ -110,7 +115,7 @@ const MainLayout = () => {
             <Sidebar drawerOpen={leftDrawerOpened} drawerToggle={handleLeftDrawerToggle} bannerOffset={bannerOffset} />
 
             {/* main content */}
-            <Main theme={theme} open={leftDrawerOpened} bannerOffset={bannerOffset}>
+            <Main id='main-content' tabIndex={-1} theme={theme} open={leftDrawerOpened} bannerOffset={bannerOffset}>
                 <Outlet />
             </Main>
         </Box>

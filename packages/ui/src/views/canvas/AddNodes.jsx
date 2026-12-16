@@ -11,6 +11,7 @@ import {
     Box,
     ClickAwayListener,
     Divider,
+    IconButton,
     InputAdornment,
     List,
     ListItemButton,
@@ -70,7 +71,7 @@ const blacklistForChatflowCanvas = {
     Memory: agentMemoryNodes
 }
 
-const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerated }) => {
+const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerated, onAddNode, readOnly = false }) => {
     const theme = useTheme()
     const customization = useSelector((state) => state.customization)
     const dispatch = useDispatch()
@@ -87,6 +88,7 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
     const isAgentCanvasV2 = window.location.pathname.includes('/v2/agentcanvas')
 
     const anchorRef = useRef(null)
+    const searchInputRef = useRef(null)
     const prevOpen = useRef(open)
     const ps = useRef()
 
@@ -387,6 +389,28 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [nodesData, dispatch])
 
+    useEffect(() => {
+        if (open) {
+            requestAnimationFrame(() => {
+                searchInputRef.current?.focus()
+            })
+        }
+    }, [open])
+
+    const handleInsertNode = (selectedNodeData) => {
+        if (readOnly || typeof onAddNode !== 'function') return
+        onAddNode(selectedNodeData)
+        setOpen(false)
+    }
+
+    const handlePopperKeyDown = (event) => {
+        if (event.key === 'Escape') {
+            event.stopPropagation()
+            setOpen(false)
+            anchorRef.current?.focus()
+        }
+    }
+
     // Handle dialog open/close
     const handleOpenDialog = () => {
         setOpenDialog(true)
@@ -413,11 +437,15 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
                 ref={anchorRef}
                 size='small'
                 color='primary'
-                aria-label='add'
+                aria-label='Add node'
+                aria-expanded={open}
+                aria-controls={open ? 'add-nodes-popper' : undefined}
+                data-testid='canvas-add-node-fab'
                 title='Add Node'
+                disabled={readOnly}
                 onClick={handleToggle}
             >
-                {open ? <IconMinus /> : <IconPlus />}
+                {open ? <IconMinus aria-hidden='true' /> : <IconPlus aria-hidden='true' />}
             </StyledFab>
             {isAgentflowv2 && (
                 <StyledFab
@@ -432,10 +460,11 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
                     onClick={handleOpenDialog}
                     size='small'
                     color='primary'
-                    aria-label='generate'
+                    aria-label='Generate agentflow'
                     title='Generate Agentflow'
+                    disabled={readOnly}
                 >
-                    <IconSparkles />
+                    <IconSparkles aria-hidden='true' />
                 </StyledFab>
             )}
 
@@ -447,6 +476,7 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
             />
 
             <Popper
+                id='add-nodes-popper'
                 placement='bottom-end'
                 open={open}
                 anchorEl={anchorRef.current}
@@ -463,11 +493,14 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
                         }
                     ]
                 }}
-                sx={{ zIndex: 1000 }}
+                sx={{ zIndex: 1000, maxWidth: 'calc(100vw - 24px)' }}
             >
                 {({ TransitionProps }) => (
                     <Transitions in={open} {...TransitionProps}>
-                        <Paper>
+                        <Paper
+                            onKeyDown={handlePopperKeyDown}
+                            sx={{ width: 'min(360px, calc(100vw - 24px))', maxWidth: 'calc(100vw - 24px)' }}
+                        >
                             <ClickAwayListener onClickAway={handleClose}>
                                 <MainCard border={false} elevation={16} content={false} boxShadow shadow={theme.shadows[16]}>
                                     <Box sx={{ p: 2 }}>
@@ -475,43 +508,42 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
                                             <Typography variant='h4'>Add Nodes</Typography>
                                         </Stack>
                                         <OutlinedInput
-                                            // eslint-disable-next-line
-                                            autoFocus
-                                            sx={{ width: '100%', pr: 2, pl: 2, my: 2 }}
+                                            inputRef={searchInputRef}
+                                            sx={{ width: '100%', pr: 1, pl: 2, my: 2 }}
                                             id='input-search-node'
                                             value={searchValue}
                                             onChange={(e) => filterSearch(e.target.value)}
                                             placeholder='Search nodes'
                                             startAdornment={
                                                 <InputAdornment position='start'>
-                                                    <IconSearch stroke={1.5} size='1rem' color={theme.palette.grey[500]} />
-                                                </InputAdornment>
-                                            }
-                                            endAdornment={
-                                                <InputAdornment
-                                                    position='end'
-                                                    sx={{
-                                                        cursor: 'pointer',
-                                                        color: theme.palette.grey[500],
-                                                        '&:hover': {
-                                                            color: theme.palette.grey[900]
-                                                        }
-                                                    }}
-                                                    title='Clear Search'
-                                                >
-                                                    <IconX
+                                                    <IconSearch
                                                         stroke={1.5}
                                                         size='1rem'
-                                                        onClick={() => filterSearch('')}
-                                                        style={{
-                                                            cursor: 'pointer'
-                                                        }}
+                                                        color={theme.palette.grey[500]}
+                                                        aria-hidden='true'
                                                     />
                                                 </InputAdornment>
                                             }
-                                            aria-describedby='search-helper-text'
+                                            endAdornment={
+                                                <InputAdornment position='end'>
+                                                    <IconButton
+                                                        size='small'
+                                                        aria-label='Clear search'
+                                                        title='Clear Search'
+                                                        onClick={() => filterSearch('')}
+                                                        sx={{
+                                                            color: theme.palette.grey[500],
+                                                            '&:hover': {
+                                                                color: theme.palette.grey[900]
+                                                            }
+                                                        }}
+                                                    >
+                                                        <IconX stroke={1.5} size='1rem' aria-hidden='true' />
+                                                    </IconButton>
+                                                </InputAdornment>
+                                            }
                                             inputProps={{
-                                                'aria-label': 'weight'
+                                                'aria-label': 'Search nodes'
                                             }}
                                         />
                                         {!isAgentCanvas && (
@@ -520,7 +552,7 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
                                                 variant='fullWidth'
                                                 value={tabValue}
                                                 onChange={handleTabChange}
-                                                aria-label='tabs'
+                                                aria-label='Node categories'
                                             >
                                                 {['LangChain', 'LlamaIndex', 'Utilities'].map((item, index) => (
                                                     <Tab
@@ -539,16 +571,18 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
                                                                         objectFit: 'contain'
                                                                     }}
                                                                     src={getImage(index)}
-                                                                    alt={item}
+                                                                    alt=''
+                                                                    aria-hidden='true'
                                                                 />
                                                                 {item === 'LlamaIndex' && (
                                                                     <span
+                                                                        aria-hidden='true'
                                                                         style={{
                                                                             position: 'absolute',
                                                                             top: '-4px',
                                                                             right: '-6px',
-                                                                            backgroundColor: '#ff9800',
-                                                                            color: 'white',
+                                                                            backgroundColor: theme.palette.warning.dark,
+                                                                            color: '#111827',
                                                                             borderRadius: '50%',
                                                                             width: '12px',
                                                                             height: '12px',
@@ -590,12 +624,9 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
                                             <List
                                                 sx={{
                                                     width: '100%',
-                                                    maxWidth: 370,
+                                                    maxWidth: '100%',
                                                     py: 0,
                                                     borderRadius: '10px',
-                                                    [theme.breakpoints.down('md')]: {
-                                                        maxWidth: 370
-                                                    },
                                                     '& .MuiListItemSecondaryAction-root': {
                                                         top: 22
                                                     },
@@ -658,13 +689,16 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
                                                                     <div
                                                                         key={node.name}
                                                                         onDragStart={(event) => onDragStart(event, node)}
-                                                                        draggable
+                                                                        draggable={!readOnly}
                                                                     >
                                                                         <ListItemButton
+                                                                            aria-label={`Add ${node.label} node`}
+                                                                            disabled={readOnly}
+                                                                            onClick={() => handleInsertNode(node)}
                                                                             sx={{
                                                                                 p: 0,
                                                                                 borderRadius: `${customization.borderRadius}px`,
-                                                                                cursor: 'move'
+                                                                                cursor: readOnly ? 'default' : 'pointer'
                                                                             }}
                                                                         >
                                                                             <ListItem alignItems='center'>
@@ -699,7 +733,8 @@ const AddNodes = ({ nodesData, node, isAgentCanvas, isAgentflowv2, onFlowGenerat
                                                                                                     padding: 10,
                                                                                                     objectFit: 'contain'
                                                                                                 }}
-                                                                                                alt={node.name}
+                                                                                                alt=''
+                                                                                                aria-hidden='true'
                                                                                                 src={`${baseURL}/api/v1/node-icon/${node.name}`}
                                                                                             />
                                                                                         </div>
@@ -779,6 +814,8 @@ AddNodes.propTypes = {
     nodesData: PropTypes.array,
     node: PropTypes.object,
     onFlowGenerated: PropTypes.func,
+    onAddNode: PropTypes.func,
+    readOnly: PropTypes.bool,
     isAgentCanvas: PropTypes.bool,
     isAgentflowv2: PropTypes.bool
 }

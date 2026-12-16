@@ -198,7 +198,8 @@ const IterationNode = ({ data }) => {
                             <img
                                 style={{ width: '100%', height: '100%', padding: 5, objectFit: 'contain' }}
                                 src={`${baseURL}/api/v1/node-icon/${data.name}`}
-                                alt={data.name}
+                                alt=''
+                                aria-hidden='true'
                             />
                         </div>
                     )}
@@ -214,10 +215,11 @@ const IterationNode = ({ data }) => {
                 </Box>
             </NodeToolbar>
             <StyledNodeToolbar align='end'>
-                <ButtonGroup sx={{ gap: 1 }} variant='outlined' aria-label='Basic button group'>
+                <ButtonGroup sx={{ gap: 1 }} variant='outlined' aria-label='Node actions'>
                     <IconButton
                         size={'small'}
                         title='Duplicate'
+                        aria-label={`Duplicate ${data.label || 'iteration node'}`}
                         onClick={() => {
                             duplicateNode(data.id)
                         }}
@@ -228,11 +230,12 @@ const IterationNode = ({ data }) => {
                             }
                         }}
                     >
-                        <IconCopy size={20} />
+                        <IconCopy size={20} aria-hidden='true' />
                     </IconButton>
                     <IconButton
                         size={'small'}
                         title='Delete'
+                        aria-label={`Delete ${data.label || 'iteration node'}`}
                         onClick={() => {
                             deleteNode(data.id)
                         }}
@@ -243,11 +246,12 @@ const IterationNode = ({ data }) => {
                             }
                         }}
                     >
-                        <IconTrash size={20} />
+                        <IconTrash size={20} aria-hidden='true' />
                     </IconButton>
                     <IconButton
                         size={'small'}
                         title='Info'
+                        aria-label={`Info for ${data.label || 'iteration node'}`}
                         onClick={() => {
                             setInfoDialogProps({ data })
                             setShowInfoDialog(true)
@@ -259,13 +263,17 @@ const IterationNode = ({ data }) => {
                             }
                         }}
                     >
-                        <IconInfoCircle size={20} />
+                        <IconInfoCircle size={20} aria-hidden='true' />
                     </IconButton>
                 </ButtonGroup>
             </StyledNodeToolbar>
             <NodeResizer minWidth={300} minHeight={Math.max(getMinimumHeight(), 250)} onResizeEnd={onResizeEnd} />
             <CardWrapper
                 content={false}
+                data-node-id={data.id}
+                tabIndex={0}
+                role='group'
+                aria-label={`${data.label || data.name || 'Iteration'} iteration node${data.status ? `, status ${data.status}` : ''}`}
                 sx={{
                     borderColor: getStateColor(),
                     borderWidth: '1px',
@@ -283,9 +291,12 @@ const IterationNode = ({ data }) => {
                 border={false}
             >
                 {data && data.status && (
-                    <Tooltip title={data.status === 'ERROR' ? data.error || 'Error' : ''}>
+                    <Tooltip title={data.status === 'ERROR' ? data.error || 'Error' : data.status}>
                         <Avatar
                             variant='rounded'
+                            tabIndex={0}
+                            role='img'
+                            aria-label={data.status === 'ERROR' ? `Error: ${data.error || 'Error'}` : `Status: ${data.status}`}
                             sx={{
                                 ...theme.typography.smallAvatar,
                                 borderRadius: '50%',
@@ -301,15 +312,15 @@ const IterationNode = ({ data }) => {
                             }}
                         >
                             {data.status === 'INPROGRESS' ? (
-                                <IconLoader className='spin-animation' />
+                                <IconLoader className='spin-animation' aria-hidden='true' />
                             ) : data.status === 'ERROR' ? (
-                                <IconExclamationMark />
+                                <IconExclamationMark aria-hidden='true' />
                             ) : data.status === 'TERMINATED' ? (
-                                <CancelIcon sx={{ color: getStatusBackgroundColor(data.status) }} />
+                                <CancelIcon sx={{ color: getStatusBackgroundColor(data.status) }} aria-hidden='true' />
                             ) : data.status === 'STOPPED' ? (
-                                <StopCircleIcon sx={{ color: getStatusBackgroundColor(data.status) }} />
+                                <StopCircleIcon sx={{ color: getStatusBackgroundColor(data.status) }} aria-hidden='true' />
                             ) : (
-                                <IconCheck />
+                                <IconCheck aria-hidden='true' />
                             )}
                         </Avatar>
                     </Tooltip>

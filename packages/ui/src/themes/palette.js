@@ -1,34 +1,39 @@
 /**
- * Color intention that you want to used in your theme
+ * Color intention that you want to use in your theme
  * @param {JsonObject} theme Theme customization object
  */
 
 export default function themePalette(theme) {
+    const isDarkMode = Boolean(theme?.customization?.isDarkMode)
+
     return {
-        mode: theme?.customization?.navType,
+        mode: isDarkMode ? 'dark' : 'light',
         transparent: theme.colors?.transparent,
         common: {
             black: theme.colors?.darkPaper,
             dark: theme.colors?.darkPrimaryMain
         },
         primary: {
-            light: theme.customization.isDarkMode ? theme.colors?.darkPrimaryLight : theme.colors?.primaryLight,
-            main: theme.colors?.primaryMain,
-            dark: theme.customization.isDarkMode ? theme.colors?.darkPrimaryDark : theme.colors?.primaryDark,
-            200: theme.customization.isDarkMode ? theme.colors?.darkPrimary200 : theme.colors?.primary200,
-            800: theme.customization.isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.primary800
+            light: isDarkMode ? theme.colors?.darkPrimaryLight : theme.colors?.primaryLight,
+            main: isDarkMode ? theme.colors?.darkPrimaryAccentMain : theme.colors?.primaryMain,
+            dark: isDarkMode ? theme.colors?.darkPrimaryAccentDark : theme.colors?.primaryDark,
+            contrastText: isDarkMode ? theme.colors?.darkPrimaryContrastText : '#ffffff',
+            200: isDarkMode ? theme.colors?.darkPrimary200 : theme.colors?.primary200,
+            800: isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.primary800
         },
         secondary: {
-            light: theme.customization.isDarkMode ? theme.colors?.darkSecondaryLight : theme.colors?.secondaryLight,
-            main: theme.customization.isDarkMode ? theme.colors?.darkSecondaryMain : theme.colors?.secondaryMain,
-            dark: theme.customization.isDarkMode ? theme.colors?.darkSecondaryDark : theme.colors?.secondaryDark,
+            light: isDarkMode ? theme.colors?.darkSecondaryLight : theme.colors?.secondaryLight,
+            main: isDarkMode ? theme.colors?.darkSecondaryMain : theme.colors?.secondaryMain,
+            dark: isDarkMode ? theme.colors?.darkSecondaryDark : theme.colors?.secondaryDark,
+            contrastText: isDarkMode ? theme.colors?.darkSecondaryContrastText : '#ffffff',
             200: theme.colors?.secondary200,
             800: theme.colors?.secondary800
         },
         error: {
             light: theme.colors?.errorLight,
-            main: theme.colors?.errorMain,
-            dark: theme.colors?.errorDark
+            main: isDarkMode ? theme.colors?.darkErrorMain : theme.colors?.errorMain,
+            dark: isDarkMode ? theme.colors?.darkErrorDark : theme.colors?.errorDark,
+            contrastText: isDarkMode ? theme.colors?.darkErrorContrastText : '#ffffff'
         },
         orange: {
             light: theme.colors?.orangeLight,
@@ -42,20 +47,23 @@ export default function themePalette(theme) {
         },
         warning: {
             light: theme.colors?.warningLight,
-            main: theme.colors?.warningMain,
-            dark: theme.colors?.warningDark
+            main: isDarkMode ? theme.colors?.darkWarningMain : theme.colors?.warningMain,
+            dark: isDarkMode ? theme.colors?.darkWarningDark : theme.colors?.warningDark,
+            contrastText: isDarkMode ? theme.colors?.darkWarningContrastText : '#ffffff'
         },
         success: {
             light: theme.colors?.successLight,
             200: theme.colors?.success200,
-            main: theme.colors?.successMain,
-            dark: theme.colors?.successDark
+            main: isDarkMode ? theme.colors?.darkSuccessMain : theme.colors?.successMain,
+            dark: isDarkMode ? theme.colors?.darkSuccessDark : theme.colors?.successDark,
+            contrastText: isDarkMode ? theme.colors?.darkSuccessContrastText : '#ffffff'
         },
         grey: {
             50: theme.colors?.grey50,
             100: theme.colors?.grey100,
             200: theme.colors?.grey200,
             300: theme.colors?.grey300,
+            400: theme.colors?.grey400,
             500: theme.darkTextSecondary,
             600: theme.heading,
             700: theme.darkTextPrimary,
@@ -72,26 +80,32 @@ export default function themePalette(theme) {
             primary: theme.darkTextPrimary,
             secondary: theme.darkTextSecondary,
             dark: theme.textDark,
-            hint: theme.colors?.grey100
+            hint: isDarkMode ? theme.colors?.darkTextHint : theme.colors?.lightTextHint,
+            disabled: isDarkMode ? theme.colors?.darkTextHint : theme.colors?.lightTextHint
         },
         background: {
             paper: theme.paper,
             default: theme.backgroundDefault
         },
+        focus: {
+            outer: isDarkMode ? theme.colors?.focusRingOuterDark : theme.colors?.focusRingOuterLight,
+            inner: isDarkMode ? theme.colors?.focusRingInnerDark : theme.colors?.focusRingInnerLight
+        },
+        controlBorder: isDarkMode ? theme.colors?.darkControlBorder : theme.colors?.lightControlBorder,
         textBackground: {
-            main: theme.customization.isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.grey50,
-            border: theme.customization.isDarkMode ? theme.colors?.transparent : theme.colors?.grey400
+            main: isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.grey50,
+            border: isDarkMode ? theme.colors?.darkControlBorder : theme.colors?.lightControlBorder
         },
         card: {
-            main: theme.customization.isDarkMode ? theme.colors?.darkPrimaryMain : theme.colors?.paper,
-            light: theme.customization.isDarkMode ? theme.colors?.darkPrimary200 : theme.colors?.paper,
-            hover: theme.customization.isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.paper
+            main: isDarkMode ? theme.colors?.darkPrimaryMain : theme.colors?.paper,
+            light: isDarkMode ? theme.colors?.darkPrimary200 : theme.colors?.paper,
+            hover: isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.paper
         },
         asyncSelect: {
-            main: theme.customization.isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.grey50
+            main: isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.grey50
         },
         timeMessage: {
-            main: theme.customization.isDarkMode ? theme.colors?.darkLevel2 : theme.colors?.grey200
+            main: isDarkMode ? theme.colors?.darkLevel2 : theme.colors?.grey200
         },
         canvasHeader: {
             deployLight: theme.colors?.primaryLight,
@@ -102,11 +116,11 @@ export default function themePalette(theme) {
             settingsDark: theme.colors?.grey700
         },
         codeEditor: {
-            main: theme.customization.isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.primaryLight
+            main: isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.primaryLight
         },
         nodeToolTip: {
-            background: theme.customization.isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.paper,
-            color: theme.customization.isDarkMode ? theme.colors?.paper : 'rgba(0, 0, 0, 0.87)'
+            background: isDarkMode ? theme.colors?.darkPrimary800 : theme.colors?.paper,
+            color: isDarkMode ? theme.colors?.darkTextPrimary : theme.colors?.lightTextPrimary
         }
     }
 }

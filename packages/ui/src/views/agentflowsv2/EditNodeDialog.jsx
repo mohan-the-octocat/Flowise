@@ -98,14 +98,32 @@ const EditNodeDialog = ({ show, dialogProps, onCancel }) => {
         return () => dispatch({ type: HIDE_CANVAS_DIALOG })
     }, [show, dispatch])
 
+    useEffect(() => {
+        if (isEditingNodeName) {
+            nodeNameRef.current?.focus()
+        }
+    }, [isEditingNodeName])
+
+    const handleDialogKeyDown = (event) => {
+        if (event.key === 'Escape') {
+            event.stopPropagation()
+        }
+    }
+
     const component = show ? (
         <Dialog
             onClose={onCancel}
+            onKeyDown={handleDialogKeyDown}
             open={show}
             fullWidth
             maxWidth='sm'
-            aria-labelledby='alert-dialog-title'
-            aria-describedby='alert-dialog-description'
+            aria-labelledby='edit-node-dialog-title'
+            PaperProps={{
+                sx: {
+                    maxWidth: 'calc(100vw - 24px)',
+                    maxHeight: 'calc(100vh - 32px)'
+                }
+            }}
         >
             <DialogContent>
                 {data && data.name && (
@@ -113,6 +131,7 @@ const EditNodeDialog = ({ show, dialogProps, onCancel }) => {
                         {!isEditingNodeName ? (
                             <Stack flexDirection='row' sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                                 <Typography
+                                    id='edit-node-dialog-title'
                                     sx={{
                                         ml: 2,
                                         textOverflow: 'ellipsis',
@@ -125,7 +144,12 @@ const EditNodeDialog = ({ show, dialogProps, onCancel }) => {
                                 </Typography>
 
                                 {data?.id && (
-                                    <ButtonBase title='Edit Name' sx={{ borderRadius: '50%' }}>
+                                    <ButtonBase
+                                        title='Edit Name'
+                                        aria-label='Edit node name'
+                                        onClick={() => setEditingNodeName(true)}
+                                        sx={{ borderRadius: '50%' }}
+                                    >
                                         <Avatar
                                             variant='rounded'
                                             sx={{
@@ -141,9 +165,8 @@ const EditNodeDialog = ({ show, dialogProps, onCancel }) => {
                                                 }
                                             }}
                                             color='inherit'
-                                            onClick={() => setEditingNodeName(true)}
                                         >
-                                            <IconPencil stroke={1.5} size='1rem' />
+                                            <IconPencil stroke={1.5} size='1rem' aria-hidden='true' />
                                         </Avatar>
                                     </ButtonBase>
                                 )}
@@ -151,14 +174,13 @@ const EditNodeDialog = ({ show, dialogProps, onCancel }) => {
                         ) : (
                             <Stack flexDirection='row' sx={{ width: '100%' }}>
                                 <TextField
-                                    //eslint-disable-next-line jsx-a11y/no-autofocus
-                                    autoFocus
                                     size='small'
                                     sx={{
                                         width: '100%',
                                         ml: 2
                                     }}
                                     inputRef={nodeNameRef}
+                                    inputProps={{ 'aria-label': 'Node name' }}
                                     defaultValue={nodeName}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter') {
@@ -167,11 +189,22 @@ const EditNodeDialog = ({ show, dialogProps, onCancel }) => {
                                             onNodeLabelChange()
                                             setEditingNodeName(false)
                                         } else if (e.key === 'Escape') {
+                                            e.stopPropagation()
                                             setEditingNodeName(false)
                                         }
                                     }}
                                 />
-                                <ButtonBase title='Save Name' sx={{ borderRadius: '50%' }}>
+                                <ButtonBase
+                                    title='Save Name'
+                                    aria-label='Save node name'
+                                    onClick={() => {
+                                        data.label = nodeNameRef.current.value
+                                        setNodeName(nodeNameRef.current.value)
+                                        onNodeLabelChange()
+                                        setEditingNodeName(false)
+                                    }}
+                                    sx={{ borderRadius: '50%' }}
+                                >
                                     <Avatar
                                         variant='rounded'
                                         sx={{
@@ -187,17 +220,16 @@ const EditNodeDialog = ({ show, dialogProps, onCancel }) => {
                                             }
                                         }}
                                         color='inherit'
-                                        onClick={() => {
-                                            data.label = nodeNameRef.current.value
-                                            setNodeName(nodeNameRef.current.value)
-                                            onNodeLabelChange()
-                                            setEditingNodeName(false)
-                                        }}
                                     >
-                                        <IconCheck stroke={1.5} size='1rem' />
+                                        <IconCheck stroke={1.5} size='1rem' aria-hidden='true' />
                                     </Avatar>
                                 </ButtonBase>
-                                <ButtonBase title='Cancel' sx={{ borderRadius: '50%' }}>
+                                <ButtonBase
+                                    title='Cancel'
+                                    aria-label='Cancel editing node name'
+                                    onClick={() => setEditingNodeName(false)}
+                                    sx={{ borderRadius: '50%' }}
+                                >
                                     <Avatar
                                         variant='rounded'
                                         sx={{
@@ -213,9 +245,8 @@ const EditNodeDialog = ({ show, dialogProps, onCancel }) => {
                                             }
                                         }}
                                         color='inherit'
-                                        onClick={() => setEditingNodeName(false)}
                                     >
-                                        <IconX stroke={1.5} size='1rem' />
+                                        <IconX stroke={1.5} size='1rem' aria-hidden='true' />
                                     </Avatar>
                                 </ButtonBase>
                             </Stack>

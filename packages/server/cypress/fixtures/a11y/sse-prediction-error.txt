@@ -1,0 +1,9 @@
+event: message
+data: {"event":"start","data":""}
+
+event: message
+data: {"event":"error","data":"Deterministic test upstream streaming error"}
+
+event: message
+data: {"event":"end","data":"[DONE]"}
+

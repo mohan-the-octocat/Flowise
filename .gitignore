@@ -120,3 +120,7 @@ apps/*/
 .claude/settings.local.json
 .claude/agent-memory/*
 
+# Cypress runtime artifacts & reports
+packages/server/cypress/videos/
+packages/server/cypress/screenshots/
+packages/server/cypress/reports/

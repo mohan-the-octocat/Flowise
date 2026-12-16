@@ -165,4 +165,97 @@ describe('Design Tokens', () => {
             expect(tokens.colors.gradients.generate.hover).toContain('linear-gradient')
         })
     })
+
+    describe('WCAG 2.1 Level AA Contrast Compliance', () => {
+        const parseHex = (hex: string): [number, number, number] => {
+            const clean = hex.replace('#', '')
+            const full =
+                clean.length === 3
+                    ? clean
+                          .split('')
+                          .map((c) => c + c)
+                          .join('')
+                    : clean
+            return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)]
+        }
+
+        const relativeLuminance = (hex: string): number => {
+            const [r, g, b] = parseHex(hex).map((channel) => {
+                const sRGB = channel / 255
+                return sRGB <= 0.03928 ? sRGB / 12.92 : Math.pow((sRGB + 0.055) / 1.055, 2.4)
+            })
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+
+        const contrastRatio = (fg: string, bg: string): number => {
+            const l1 = relativeLuminance(fg)
+            const l2 = relativeLuminance(bg)
+            const lighter = Math.max(l1, l2)
+            const darker = Math.min(l1, l2)
+            return (lighter + 0.05) / (darker + 0.05)
+        }
+
+        it('ensures all light mode text tokens meet >= 4.5:1 against light surfaces', () => {
+            const lightSurfaces = [
+                tokens.colors.background.canvas.light,
+                tokens.colors.background.palette.light,
+                tokens.colors.background.card.light,
+                tokens.colors.background.header.light
+            ]
+            const lightTexts = [tokens.colors.text.primary.light, tokens.colors.text.secondary.light, tokens.colors.text.tertiary.light]
+
+            lightSurfaces.forEach((surface) => {
+                lightTexts.forEach((textColor) => {
+                    expect(contrastRatio(textColor, surface)).toBeGreaterThanOrEqual(4.5)
+                })
+            })
+        })
+
+        it('ensures all dark mode text tokens meet >= 4.5:1 against dark surfaces', () => {
+            const darkSurfaces = [
+                tokens.colors.background.canvas.dark,
+                tokens.colors.background.palette.dark,
+                tokens.colors.background.card.dark,
+                tokens.colors.background.header.dark
+            ]
+            const darkTexts = [tokens.colors.text.primary.dark, tokens.colors.text.secondary.dark, tokens.colors.text.tertiary.dark]
+
+            darkSurfaces.forEach((surface) => {
+                darkTexts.forEach((textColor) => {
+                    expect(contrastRatio(textColor, surface)).toBeGreaterThanOrEqual(4.5)
+                })
+            })
+        })
+
+        it('ensures all mode-split semantic colors and contrastText meet >= 4.5:1 in both modes', () => {
+            const roles = ['primary', 'success', 'error', 'warning', 'info'] as const
+
+            roles.forEach((role) => {
+                const token = tokens.colors.semanticByMode[role]
+                // Text/icon against card & canvas surfaces
+                expect(contrastRatio(token.light, tokens.colors.background.card.light)).toBeGreaterThanOrEqual(4.5)
+                expect(contrastRatio(token.light, tokens.colors.background.canvas.light)).toBeGreaterThanOrEqual(4.5)
+                expect(contrastRatio(token.dark, tokens.colors.background.card.dark)).toBeGreaterThanOrEqual(4.5)
+                expect(contrastRatio(token.dark, tokens.colors.background.canvas.dark)).toBeGreaterThanOrEqual(4.5)
+
+                // Button contrastText against semantic fill
+                expect(contrastRatio(token.contrastLight, token.light)).toBeGreaterThanOrEqual(4.5)
+                expect(contrastRatio(token.contrastDark, token.dark)).toBeGreaterThanOrEqual(4.5)
+            })
+
+            expect(contrastRatio('#ffffff', tokens.colors.semantic.syncNodesFab)).toBeGreaterThanOrEqual(4.5)
+        })
+
+        it('ensures UI borders and dual-ring focus indicators meet >= 3.0:1 contrast in both modes', () => {
+            expect(contrastRatio(tokens.colors.border.default.light, tokens.colors.background.card.light)).toBeGreaterThanOrEqual(3.0)
+            expect(contrastRatio(tokens.colors.border.default.light, tokens.colors.background.canvas.light)).toBeGreaterThanOrEqual(3.0)
+            expect(contrastRatio(tokens.colors.border.default.dark, tokens.colors.background.card.dark)).toBeGreaterThanOrEqual(3.0)
+            expect(contrastRatio(tokens.colors.border.default.dark, tokens.colors.background.canvas.dark)).toBeGreaterThanOrEqual(3.0)
+            expect(contrastRatio(tokens.colors.border.input.light, tokens.colors.background.card.light)).toBeGreaterThanOrEqual(3.0)
+            expect(contrastRatio(tokens.colors.border.input.dark, tokens.colors.background.card.dark)).toBeGreaterThanOrEqual(3.0)
+
+            expect(contrastRatio(tokens.colors.focus.outer.light, tokens.colors.focus.inner.light)).toBeGreaterThanOrEqual(3.0)
+            expect(contrastRatio(tokens.colors.focus.outer.dark, tokens.colors.focus.inner.dark)).toBeGreaterThanOrEqual(3.0)
+        })
+    })
 })

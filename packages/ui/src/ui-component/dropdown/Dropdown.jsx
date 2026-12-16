@@ -18,7 +18,18 @@ const StyledPopper = styled(Popper)({
     }
 })
 
-export const Dropdown = ({ name, value, loading, options, onSelect, disabled = false, freeSolo = false, disableClearable = false }) => {
+export const Dropdown = ({
+    name,
+    value,
+    loading,
+    options,
+    onSelect,
+    disabled = false,
+    freeSolo = false,
+    disableClearable = false,
+    ariaLabel,
+    required = false
+}) => {
     const customization = useSelector((state) => state.customization)
     const findMatchingOptions = (options = [], value) => options.find((option) => option.name === value)
     const getDefaultOptionValue = () => ''
@@ -48,6 +59,11 @@ export const Dropdown = ({ name, value, loading, options, onSelect, disabled = f
                         <TextField
                             {...params}
                             value={internalValue}
+                            inputProps={{
+                                ...params.inputProps,
+                                'aria-label': ariaLabel || name || 'Select option',
+                                'aria-required': required ? 'true' : undefined
+                            }}
                             sx={{
                                 height: '100%',
                                 '& .MuiInputBase-root': {
@@ -63,7 +79,8 @@ export const Dropdown = ({ name, value, loading, options, onSelect, disabled = f
                                     <Box
                                         component='img'
                                         src={matchingOption.imageSrc}
-                                        alt={matchingOption.label || 'Selected Option'}
+                                        alt=''
+                                        aria-hidden='true'
                                         sx={{
                                             width: 32,
                                             height: 32,
@@ -80,7 +97,8 @@ export const Dropdown = ({ name, value, loading, options, onSelect, disabled = f
                         {option.imageSrc && (
                             <img
                                 src={option.imageSrc}
-                                alt={option.description}
+                                alt=''
+                                aria-hidden='true'
                                 style={{
                                     width: 30,
                                     height: 30,
@@ -92,7 +110,9 @@ export const Dropdown = ({ name, value, loading, options, onSelect, disabled = f
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                             <Typography variant='h5'>{option.label}</Typography>
                             {option.description && (
-                                <Typography sx={{ color: customization.isDarkMode ? '#9e9e9e' : '' }}>{option.description}</Typography>
+                                <Typography sx={{ color: customization?.isDarkMode ? theme.palette.text.secondary : '' }}>
+                                    {option.description}
+                                </Typography>
                             )}
                         </div>
                     </Box>
@@ -111,5 +131,7 @@ Dropdown.propTypes = {
     freeSolo: PropTypes.bool,
     onSelect: PropTypes.func,
     disabled: PropTypes.bool,
-    disableClearable: PropTypes.bool
+    disableClearable: PropTypes.bool,
+    ariaLabel: PropTypes.string,
+    required: PropTypes.bool
 }

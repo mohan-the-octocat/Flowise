@@ -43,6 +43,7 @@ import { IconTool, IconDeviceSdCard, IconFileExport, IconEraser, IconX, IconDown
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 
 // Project import
+import AccessibleAudioPlayer from '@/ui-component/extended/AccessibleAudioPlayer'
 import { MemoizedReactMarkdown } from '@/ui-component/markdown/MemoizedReactMarkdown'
 import { SafeHTML } from '@/ui-component/safe/SafeHTML'
 import SourceDocDialog from '@/ui-component/dialog/SourceDocDialog'
@@ -669,16 +670,20 @@ const ViewMessagesDialog = ({ show, dialogProps, onCancel }) => {
                         flex: '0 0 auto'
                     }}
                 >
-                    <CardMedia component='img' image={item.data} sx={{ height: 64 }} alt={'preview'} style={messageImageStyle} />
+                    <CardMedia
+                        component='img'
+                        image={item.data}
+                        sx={{ height: 64 }}
+                        alt={item.name || 'Uploaded image attachment'}
+                        style={messageImageStyle}
+                    />
                 </Card>
             )
         } else if (item?.mime?.startsWith('audio/')) {
             return (
-                /* eslint-disable jsx-a11y/media-has-caption */
-                <audio controls='controls'>
-                    Your browser does not support the &lt;audio&gt; tag.
+                <AccessibleAudioPlayer key={index} transcript={item.transcript}>
                     <source src={item.data} type={item.mime} />
-                </audio>
+                </AccessibleAudioPlayer>
             )
         } else {
             return (

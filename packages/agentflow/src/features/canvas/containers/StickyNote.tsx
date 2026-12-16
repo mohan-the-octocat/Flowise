@@ -23,6 +23,7 @@ function StickyNoteComponent({ data }: StickyNoteProps) {
 
     const [inputParam] = data.inputParams || []
     const [isHovered, setIsHovered] = useState(false)
+    const [isFocusedWithin, setIsFocusedWithin] = useState(false)
 
     const { stateColor, backgroundColor } = useNodeColors({
         nodeColor: data.color,
@@ -32,8 +33,21 @@ function StickyNoteComponent({ data }: StickyNoteProps) {
     })
 
     return (
-        <div ref={ref} onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
-            <NodeToolbarActions nodeId={data.id} nodeName={data.name} isVisible={data.selected || isHovered} />
+        <div
+            ref={ref}
+            data-node-id={data.id}
+            role='group'
+            aria-label={`${data.label || 'Sticky Note'} node`}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+            onFocus={() => setIsFocusedWithin(true)}
+            onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setIsFocusedWithin(false)
+                }
+            }}
+        >
+            <NodeToolbarActions nodeId={data.id} nodeName={data.name} isVisible={data.selected || isHovered || isFocusedWithin} />
             <CardWrapper
                 content={false}
                 sx={{
@@ -57,6 +71,9 @@ function StickyNoteComponent({ data }: StickyNoteProps) {
                         multiline
                         rows={3}
                         placeholder={inputParam?.placeholder || 'Add a note...'}
+                        inputProps={{
+                            'aria-label': data.label || 'Sticky note'
+                        }}
                         value={
                             (data.inputs?.[inputParam?.name || 'note'] as string | undefined) ??
                             (inputParam?.default as string | undefined) ??
@@ -74,7 +91,8 @@ function StickyNoteComponent({ data }: StickyNoteProps) {
                         sx={{
                             '& .MuiInputBase-root': {
                                 background: 'transparent',
-                                border: 'none'
+                                border: 'none',
+                                color: '#111827'
                             },
                             '& .MuiOutlinedInput-notchedOutline': {
                                 border: 'none'

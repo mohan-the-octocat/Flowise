@@ -145,9 +145,9 @@ describe('NodeWarningIndicator', () => {
         expect(container.firstChild).toBeNull()
     })
 
-    it('renders the orange alert icon when a warning message is provided', () => {
+    it('renders the WCAG AA warning alert icon when a warning message is provided', () => {
         render(<NodeWarningIndicator message='Missing required input' />)
-        expect(screen.getByTestId('icon-alert-circle')).toHaveAttribute('data-color', 'orange')
+        expect(screen.getByTestId('icon-alert-circle')).toHaveAttribute('data-color', '#b45309')
     })
 
     it('renders an avatar container for the warning icon', () => {

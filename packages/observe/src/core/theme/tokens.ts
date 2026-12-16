@@ -28,27 +28,31 @@ const baseColors = {
     darkGray300: '#252525',
     darkGray400: '#2d2d2d',
     darkGray500: '#404040',
-    darkGray600: '#525252',
+    darkGray600: '#94a3b8',
     darkGray700: '#555',
     darkGray800: '#aaa',
+    darkBorderDefault: '#7c85ab',
+    darkTextPrimary: '#f8fafc',
+    darkTextSecondary: '#cbd5e1',
+    darkTextTertiary: '#a8b5c8',
     darkGreen: '#008000',
     darkOrange: '#ff8c00',
-    darkPurple: '#5e35b1',
-    darkRed: '#c62828',
+    darkPurple: '#4527a0',
+    darkRed: '#991b1b',
     gold: '#c49331',
-    goldAmber: '#ffc107',
+    goldAmber: '#854d0e',
     goldenYellow: '#FFB938',
     gray50: '#fafafa',
     gray75: '#f5f5f5',
     gray100: '#f8f9fa',
     gray200: '#e2e2e2',
-    gray300: '#e0e0e0',
-    gray400: '#bdbdbd',
-    gray500: '#9e9e9e',
-    gray600: '#757575',
-    gray700: '#666',
-    gray800: '#333',
-    green: '#4caf50',
+    gray300: '#6e7785',
+    gray400: '#4b5563',
+    gray500: '#6e7785',
+    gray600: '#596273',
+    gray700: '#4b5563',
+    gray800: '#111827',
+    green: '#15803d',
     iceBlue: '#9cdcfe',
     keyOrange: '#ff5733',
     lavender: '#E4B7FF',
@@ -56,11 +60,11 @@ const baseColors = {
     lilac: '#b8bedd',
     magenta: '#ff00ff',
     mauve: '#9C89B8',
-    mediumBlue: '#1e88e5',
+    mediumBlue: '#1e40af',
     mintGreen: '#7EE787',
     mistGray: '#d4d4d4',
     mossGreen: '#b5cea8',
-    orange: '#ff9800',
+    orange: '#a16207',
     paleAmber: '#fff8e1',
     paleBlue: '#e3f2fd',
     paleGreen: '#cdf5d8',
@@ -68,13 +72,14 @@ const baseColors = {
     paleRed: '#f3d2d2',
     periwinkle: '#6E6EFD',
     pink: '#ff8fab',
-    purple: '#673ab7',
+    purple: '#5e35b1',
     red: '#f44336',
     sage: '#a3b18a',
+    semanticRed: '#b91c1c',
     skyBlue: '#64B5F6',
     tan: '#d4a373',
     vividBlue: '#0000ff',
-    vividGreen: '#00c853',
+    vividGreen: '#146c3b',
     white: '#fff'
 } as const
 
@@ -88,7 +93,7 @@ export const tokens = {
             sidebar: { dark: baseColors.darkGray300, light: baseColors.gray50 }
         },
         border: {
-            default: { dark: baseColors.darkGray500, light: baseColors.gray300 },
+            default: { dark: baseColors.darkBorderDefault, light: baseColors.gray300 },
             hover: { dark: baseColors.darkGray600, light: baseColors.gray400 }
         },
         // Light = CSS named colors, dark = VS Code Dark+.
@@ -126,23 +131,21 @@ export const tokens = {
             error: { dark: baseColors.darkRed, light: baseColors.paleRed, main: baseColors.red },
             primary: { dark: baseColors.mediumBlue, light: baseColors.paleBlue, main: baseColors.blue },
             secondary: { dark: baseColors.darkPurple, light: baseColors.palePurple, main: baseColors.purple },
-            success: { dark: baseColors.vividGreen, light: baseColors.paleGreen, main: baseColors.brightGreen },
-            warning: { dark: baseColors.goldAmber, light: baseColors.paleAmber, main: baseColors.amber }
+            success: { dark: baseColors.vividGreen, light: baseColors.paleGreen, main: baseColors.green },
+            warning: { dark: baseColors.goldAmber, light: baseColors.paleAmber, main: baseColors.orange }
         },
         semantic: {
-            error: baseColors.red,
-            info: baseColors.blue,
+            error: baseColors.semanticRed,
+            info: '#0369a1',
             success: baseColors.green,
             warning: baseColors.orange,
             warningBg: baseColors.cream,
             warningText: baseColors.darkBrown
         },
         text: {
-            // Light-mode greys match legacy Berry — pure #333 reads too heavy
-            // next to Inter's lower x-height.
-            primary: { dark: baseColors.white, light: baseColors.gray700 },
-            secondary: { dark: baseColors.gray500, light: baseColors.gray500 },
-            tertiary: { dark: baseColors.gray500, light: baseColors.gray600 }
+            primary: { dark: baseColors.darkTextPrimary, light: baseColors.gray800 },
+            secondary: { dark: baseColors.darkTextSecondary, light: baseColors.gray700 },
+            tertiary: { dark: baseColors.darkTextTertiary, light: baseColors.gray600 }
         }
     },
     shadows: {

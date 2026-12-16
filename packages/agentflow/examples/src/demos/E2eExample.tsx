@@ -145,10 +145,17 @@ function EditableHeader({
 }) {
     const [editing, setEditing] = useState(false)
     const [draft, setDraft] = useState(flowName)
+    const inputRef = useRef<HTMLInputElement>(null)
 
     useEffect(() => {
         setDraft(flowName)
     }, [flowName])
+
+    useEffect(() => {
+        if (editing) {
+            inputRef.current?.focus()
+        }
+    }, [editing])
 
     const commit = () => {
         setEditing(false)
@@ -161,8 +168,8 @@ function EditableHeader({
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 16px' }}>
                 {editing ? (
                     <input
-                        // eslint-disable-next-line jsx-a11y/no-autofocus
-                        autoFocus
+                        ref={inputRef}
+                        aria-label='Flow name'
                         value={draft}
                         placeholder='Untitled'
                         onChange={(e) => setDraft(e.target.value)}
@@ -178,29 +185,34 @@ function EditableHeader({
                             fontSize: '15px',
                             fontWeight: 600,
                             border: 'none',
-                            borderBottom: '2px solid #1976d2',
-                            outline: 'none',
+                            borderBottom: '2px solid #1565c0',
                             background: 'transparent',
                             minWidth: '160px'
                         }}
                     />
                 ) : (
-                    <span
-                        role='button'
-                        tabIndex={0}
+                    <button
+                        type='button'
                         title='Click to rename'
+                        aria-label={`Rename flow: ${flowName || 'Untitled'}`}
                         onClick={() => setEditing(true)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') setEditing(true)
+                        style={{
+                            fontSize: '15px',
+                            fontWeight: 600,
+                            cursor: 'text',
+                            userSelect: 'none',
+                            background: 'transparent',
+                            border: 'none',
+                            padding: 0,
+                            color: '#111827'
                         }}
-                        style={{ fontSize: '15px', fontWeight: 600, cursor: 'text', userSelect: 'none' }}
                     >
                         {flowName || '<Untitled>'}
                         {isDirty ? ' *' : ''}
-                    </span>
+                    </button>
                 )}
                 {(agentflowId || configuredAgentflowId) && !editing && (
-                    <span style={{ fontSize: '12px', color: agentflowId ? '#2e7d32' : '#d32f2f', fontFamily: 'monospace' }}>
+                    <span style={{ fontSize: '12px', color: agentflowId ? '#1b5e20' : '#b91c1c', fontFamily: 'monospace' }}>
                         {agentflowId ?? configuredAgentflowId}
                         {!agentflowId && <Chip label='Not found' color='error' size='small' sx={{ ml: 1, height: 18, fontSize: '10px' }} />}
                     </span>
@@ -333,7 +345,7 @@ export function E2eExample() {
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 height: '100%',
-                                color: '#888',
+                                color: '#4b5563',
                                 fontSize: '14px'
                             }}
                         >

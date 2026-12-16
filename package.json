@@ -26,6 +26,7 @@
         "user:default": "cd packages/server/bin && ./run user",
         "test": "turbo run test",
         "test:coverage": "turbo run test:coverage",
+        "test:a11y:e2e": "pnpm --filter flowise a11y:e2e:agentflow && pnpm --filter flowise a11y:e2e:ui",
         "clean": "pnpm -r clean",
         "nuke": "pnpm -r nuke && rimraf node_modules .turbo",
         "format": "prettier --write \"**/*.{ts,tsx,md}\"",

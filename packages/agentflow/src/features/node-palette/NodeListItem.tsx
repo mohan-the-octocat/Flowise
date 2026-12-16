@@ -1,6 +1,6 @@
 import { memo } from 'react'
 
-import { Box, Chip, Divider, ListItem, ListItemAvatar, ListItemButton, ListItemText } from '@mui/material'
+import { Box, Chip, Divider, ListItemAvatar, ListItemButton, ListItemText } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 
 import { AGENTFLOW_ICONS } from '@/core'
@@ -31,7 +31,7 @@ function NodeListItemComponent({ node, apiBaseUrl, isLast, onDragStart, onClick 
         const foundIcon = AGENTFLOW_ICONS.find((icon) => icon.name === node.name)
         if (foundIcon) {
             const IconComponent = foundIcon.icon
-            return <IconComponent size={NODE_ICON_SIZE} color={node.color} />
+            return <IconComponent size={NODE_ICON_SIZE} color={node.color} aria-hidden='true' />
         }
         return null
     }
@@ -39,7 +39,12 @@ function NodeListItemComponent({ node, apiBaseUrl, isLast, onDragStart, onClick 
     return (
         <Box onDragStart={handleDragStart} draggable>
             <ListItemButton
+                component='button'
+                type='button'
+                aria-label={`Add ${node.label} node`}
                 sx={{
+                    width: '100%',
+                    textAlign: 'left',
                     p: 0,
                     borderRadius: tokens.borderRadius.md,
                     cursor: 'grab',
@@ -47,7 +52,7 @@ function NodeListItemComponent({ node, apiBaseUrl, isLast, onDragStart, onClick 
                 }}
                 onClick={() => onClick(node)}
             >
-                <ListItem alignItems='center'>
+                <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', px: 2, py: 1 }}>
                     {node.color && !node.icon ? (
                         <ListItemAvatar>
                             <Box
@@ -80,7 +85,8 @@ function NodeListItemComponent({ node, apiBaseUrl, isLast, onDragStart, onClick 
                                         p: '10px',
                                         objectFit: 'contain'
                                     }}
-                                    alt={node.name}
+                                    alt=''
+                                    aria-hidden='true'
                                     src={`${apiBaseUrl}/api/v1/node-icon/${node.name}`}
                                 />
                             </Box>
@@ -100,8 +106,8 @@ function NodeListItemComponent({ node, apiBaseUrl, isLast, onDragStart, onClick 
                                                 fontWeight: 700,
                                                 fontSize: '0.65rem',
                                                 background:
-                                                    node.badge === 'DEPRECATING' ? theme.palette.warning.main : theme.palette.success.main,
-                                                color: node.badge !== 'DEPRECATING' ? 'white' : 'inherit'
+                                                    node.badge === 'DEPRECATING' ? theme.palette.warning.main : theme.palette.success.dark,
+                                                color: node.badge === 'DEPRECATING' ? '#111827' : '#ffffff'
                                             }}
                                             size='small'
                                             label={node.badge}
@@ -112,7 +118,7 @@ function NodeListItemComponent({ node, apiBaseUrl, isLast, onDragStart, onClick 
                         }
                         secondary={node.description}
                     />
-                </ListItem>
+                </Box>
             </ListItemButton>
             {!isLast && <Divider />}
         </Box>

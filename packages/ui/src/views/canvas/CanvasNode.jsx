@@ -93,6 +93,10 @@ const CanvasNode = ({ data }) => {
     return (
         <>
             <NodeCardWrapper
+                data-node-id={data.id}
+                tabIndex={0}
+                role='group'
+                aria-label={`${data.label || data.name} (${data.type || 'node'})${data.selected ? ', selected' : ''}`}
                 content={false}
                 sx={{
                     padding: 0,
@@ -104,7 +108,7 @@ const CanvasNode = ({ data }) => {
                     open={getNodeInfoOpenStatus()}
                     onClose={handleClose}
                     onOpen={handleOpen}
-                    disableFocusListener={true}
+                    disableFocusListener={false}
                     title={
                         <div
                             style={{
@@ -115,26 +119,29 @@ const CanvasNode = ({ data }) => {
                         >
                             <IconButton
                                 title='Duplicate'
+                                aria-label={`Duplicate ${data.label || data.name}`}
                                 onClick={() => {
                                     duplicateNode(data.id)
                                 }}
                                 sx={{ height: '35px', width: '35px', '&:hover': { color: theme?.palette.primary.main } }}
                                 color={theme?.customization?.isDarkMode ? theme.colors?.paper : 'inherit'}
                             >
-                                <IconCopy />
+                                <IconCopy aria-hidden='true' />
                             </IconButton>
                             <IconButton
                                 title='Delete'
+                                aria-label={`Delete ${data.label || data.name}`}
                                 onClick={() => {
                                     deleteNode(data.id)
                                 }}
                                 sx={{ height: '35px', width: '35px', '&:hover': { color: 'red' } }}
                                 color={theme?.customization?.isDarkMode ? theme.colors?.paper : 'inherit'}
                             >
-                                <IconTrash />
+                                <IconTrash aria-hidden='true' />
                             </IconButton>
                             <IconButton
                                 title='Info'
+                                aria-label={`Info for ${data.label || data.name}`}
                                 onClick={() => {
                                     setInfoDialogProps({ data })
                                     setShowInfoDialog(true)
@@ -142,7 +149,7 @@ const CanvasNode = ({ data }) => {
                                 sx={{ height: '35px', width: '35px', '&:hover': { color: theme?.palette.secondary.main } }}
                                 color={theme?.customization?.isDarkMode ? theme.colors?.paper : 'inherit'}
                             >
-                                <IconInfoCircle />
+                                <IconInfoCircle aria-hidden='true' />
                             </IconButton>
                         </div>
                     }
@@ -165,7 +172,8 @@ const CanvasNode = ({ data }) => {
                                     <img
                                         style={{ width: '100%', height: '100%', padding: 5, objectFit: 'contain' }}
                                         src={`${baseURL}/api/v1/node-icon/${data.name}`}
-                                        alt='Notification'
+                                        alt=''
+                                        aria-hidden='true'
                                     />
                                 </div>
                             </Box>
@@ -200,8 +208,8 @@ const CanvasNode = ({ data }) => {
                             {warningMessage && (
                                 <>
                                     <Tooltip title={<span style={{ whiteSpace: 'pre-line' }}>{warningMessage}</span>} placement='top'>
-                                        <IconButton sx={{ height: 35, width: 35 }}>
-                                            <IconAlertTriangle size={35} color='orange' />
+                                        <IconButton aria-label={`Warning: ${warningMessage}`} sx={{ height: 35, width: 35 }}>
+                                            <IconAlertTriangle size={35} color='orange' aria-hidden='true' />
                                         </IconButton>
                                     </Tooltip>
                                 </>

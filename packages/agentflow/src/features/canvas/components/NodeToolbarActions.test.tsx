@@ -21,13 +21,14 @@ jest.mock('../styled', () => ({
 const mockDeleteNode = jest.fn()
 const mockDuplicateNode = jest.fn()
 const mockOpenNodeEditor = jest.fn()
+let mockReadOnly = false
 
 jest.mock('@/infrastructure/store', () => ({
     useAgentflowContext: () => ({
         deleteNode: mockDeleteNode,
         duplicateNode: mockDuplicateNode
     }),
-    useConfigContext: () => ({ isDarkMode: false })
+    useConfigContext: () => ({ isDarkMode: false, readOnly: mockReadOnly })
 }))
 
 jest.mock('../hooks', () => ({
@@ -57,6 +58,7 @@ jest.mock('@tabler/icons-react', () => ({
     IconCopy: () => <svg />,
     IconEdit: () => <svg />,
     IconInfoCircle: () => <svg />,
+    IconPlugConnected: () => <svg />,
     IconTrash: () => <svg />
 }))
 
@@ -71,6 +73,7 @@ function renderToolbar(overrides: Partial<React.ComponentProps<typeof NodeToolba
 describe('NodeToolbarActions', () => {
     beforeEach(() => {
         jest.clearAllMocks()
+        mockReadOnly = false
     })
 
     describe('toolbar alignment', () => {
@@ -122,6 +125,22 @@ describe('NodeToolbarActions', () => {
         it('omits Info button when onInfoClick is not provided', () => {
             renderToolbar()
             expect(screen.queryByTitle('Info')).not.toBeInTheDocument()
+        })
+
+        it('omits all mutation actions in readOnly mode and renders nothing without onInfoClick', () => {
+            mockReadOnly = true
+            const { container } = renderToolbar({ onConnectClick: jest.fn() })
+            expect(container.firstChild).toBeNull()
+        })
+
+        it('renders only Info action in readOnly mode when onInfoClick is provided', () => {
+            mockReadOnly = true
+            renderToolbar({ onConnectClick: jest.fn(), onInfoClick: jest.fn() })
+            expect(screen.queryByTitle('Duplicate')).not.toBeInTheDocument()
+            expect(screen.queryByTitle('Edit')).not.toBeInTheDocument()
+            expect(screen.queryByTitle('Connect output')).not.toBeInTheDocument()
+            expect(screen.queryByTitle('Delete')).not.toBeInTheDocument()
+            expect(screen.getByTitle('Info')).toBeInTheDocument()
         })
     })
 

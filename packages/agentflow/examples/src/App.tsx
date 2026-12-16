@@ -108,12 +108,14 @@ function isExampleId(id: string): id is ExampleId {
 function LoadingFallback() {
     return (
         <div
+            role='status'
+            aria-live='polite'
             style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 height: '100%',
-                color: '#666',
+                color: '#4b5563',
                 fontSize: '14px'
             }}
         >
@@ -148,19 +150,33 @@ export default function App() {
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+            <a
+                href='#main-content'
+                className='agentflow-skip-link'
+                onClick={(e) => {
+                    e.preventDefault()
+                    const target = document.getElementById('main-content')
+                    target?.focus()
+                }}
+            >
+                Skip to main content
+            </a>
+
             {/* Example Selector Header */}
-            <div
+            <header
                 style={{
                     padding: '12px 16px',
                     background: '#fff',
-                    borderBottom: '1px solid #e0e0e0',
+                    borderBottom: '1px solid #d1d5db',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '16px',
-                    flexShrink: 0
+                    flexShrink: 0,
+                    flexWrap: 'wrap'
                 }}
             >
-                <label htmlFor='example-select' style={{ fontWeight: 600, fontSize: '14px', color: '#333' }}>
+                <h1 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#111827' }}>Agentflow Examples</h1>
+                <label htmlFor='example-select' style={{ fontWeight: 600, fontSize: '14px', color: '#111827' }}>
                     Example:
                 </label>
                 <select
@@ -173,7 +189,8 @@ export default function App() {
                     style={{
                         padding: '8px 12px',
                         fontSize: '14px',
-                        border: '1px solid #e0e0e0',
+                        color: '#111827',
+                        border: '1px solid #6b7280',
                         borderRadius: '6px',
                         background: '#fff',
                         cursor: 'pointer',
@@ -186,13 +203,13 @@ export default function App() {
                         </option>
                     ))}
                 </select>
-                {currentExample && <span style={{ color: '#666', fontSize: '13px' }}>{currentExample.description}</span>}
+                {currentExample && <span style={{ color: '#4b5563', fontSize: '13px' }}>{currentExample.description}</span>}
 
                 {/* API Base URL Display */}
                 <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span style={{ fontSize: '12px', color: '#999' }}>{apiBaseUrl}</span>
+                    <span style={{ fontSize: '12px', color: '#4b5563' }}>{apiBaseUrl}</span>
                 </div>
-            </div>
+            </header>
 
             {/* Props Display Section */}
             {currentExample && actualProps && (
@@ -206,9 +223,9 @@ export default function App() {
             )}
 
             {/* Example Content */}
-            <div style={{ flex: 1, overflow: 'hidden' }}>
+            <main id='main-content' tabIndex={-1} style={{ flex: 1, overflow: 'hidden', outline: 'none' }}>
                 <Suspense fallback={<LoadingFallback />}>{Component ? <Component /> : null}</Suspense>
-            </div>
+            </main>
         </div>
     )
 }

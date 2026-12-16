@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
@@ -37,14 +37,20 @@ import GithubSSOLoginIcon from '@/assets/images/github.svg'
 
 // ==============================|| SignInPage ||============================== //
 
+const GENERIC_AUTH_ERROR = 'Invalid email or password. Please try again.'
+
 const SignInPage = () => {
     const theme = useTheme()
     useSelector((state) => state.customization)
     useNotifier()
     const { isEnterpriseLicensed, isCloud, isOpenSource } = useConfig()
 
+    const emailId = useId()
+    const passwordId = useId()
+    const errorAlertId = useId()
+
     const usernameInput = {
-        label: 'Username',
+        label: 'Email',
         name: 'username',
         type: 'email',
         placeholder: 'user@company.com'
@@ -76,6 +82,11 @@ const SignInPage = () => {
     const doLogin = (event) => {
         event.preventDefault()
         setAuthRateLimitError(null)
+        setAuthError(undefined)
+        if (!usernameVal.trim() || !passwordVal) {
+            setAuthError('Please enter both your email address and password.')
+            return
+        }
         setLoading(true)
         const body = {
             email: usernameVal,
@@ -87,10 +98,15 @@ const SignInPage = () => {
     useEffect(() => {
         if (loginApi.error) {
             setLoading(false)
-            if (loginApi.error.response.status === 401 && loginApi.error.response.data.redirectUrl) {
+            if (loginApi.error.response?.status === 401 && loginApi.error.response?.data?.redirectUrl) {
                 window.location.href = loginApi.error.response.data.data.redirectUrl
             } else {
-                setAuthError(loginApi.error.response.data.message)
+                const serverMessage = loginApi.error.response?.data?.message
+                if (serverMessage === 'User Email Unverified') {
+                    setAuthError(serverMessage)
+                } else {
+                    setAuthError(GENERIC_AUTH_ERROR)
+                }
             }
         }
     }, [loginApi.error])
@@ -109,8 +125,12 @@ const SignInPage = () => {
         const queryParams = new URLSearchParams(location.search)
         const errorData = queryParams.get('error')
         if (!errorData) return
-        const parsedErrorData = JSON.parse(decodeURIComponent(errorData))
-        setAuthError(parsedErrorData.message)
+        try {
+            const parsedErrorData = JSON.parse(decodeURIComponent(errorData))
+            setAuthError(parsedErrorData.message || GENERIC_AUTH_ERROR)
+        } catch {
+            setAuthError(GENERIC_AUTH_ERROR)
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [location.search])
 
@@ -119,7 +139,6 @@ const SignInPage = () => {
             setLoading(false)
             store.dispatch(loginSuccess(loginApi.data))
             navigate(location.state?.path || '/')
-            //navigate(0)
         }
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -139,14 +158,13 @@ const SignInPage = () => {
             if (ssoLoginApi.error?.response?.status === 401 && ssoLoginApi.error?.response?.data.redirectUrl) {
                 window.location.href = ssoLoginApi.error.response.data.redirectUrl
             } else {
-                setAuthError(ssoLoginApi.error.message)
+                setAuthError(GENERIC_AUTH_ERROR)
             }
         }
     }, [ssoLoginApi.error])
 
     useEffect(() => {
         if (getDefaultProvidersApi.data && getDefaultProvidersApi.data.providers) {
-            //data is an array of objects, store only the provider attribute
             setConfiguredSsoProviders(getDefaultProvidersApi.data.providers.map((provider) => provider))
         }
 
@@ -176,22 +194,36 @@ const SignInPage = () => {
         }
     }
 
+    const hasError = Boolean(authError || authRateLimitError)
+
     return (
         <>
-            <MainCard maxWidth='sm'>
-                <Stack flexDirection='column' sx={{ width: '480px', gap: 3 }}>
+            <MainCard maxWidth='sm' sx={{ width: '100%', maxWidth: '540px' }}>
+                <Stack flexDirection='column' sx={{ width: '100%', maxWidth: '480px', gap: 3 }}>
                     {successMessage && (
-                        <Alert variant='filled' severity='success' onClose={() => setSuccessMessage('')}>
+                        <Alert role='status' variant='filled' severity='success' onClose={() => setSuccessMessage('')}>
                             {successMessage}
                         </Alert>
                     )}
                     {authRateLimitError && (
-                        <Alert icon={<IconExclamationCircle />} variant='filled' severity='error'>
+                        <Alert
+                            id={errorAlertId}
+                            role='alert'
+                            icon={<IconExclamationCircle aria-hidden='true' />}
+                            variant='filled'
+                            severity='error'
+                        >
                             {authRateLimitError}
                         </Alert>
                     )}
                     {authError && (
-                        <Alert icon={<IconExclamationCircle />} variant='filled' severity='error'>
+                        <Alert
+                            id={errorAlertId}
+                            role='alert'
+                            icon={<IconExclamationCircle aria-hidden='true' />}
+                            variant='filled'
+                            severity='error'
+                        >
                             {authError}
                         </Alert>
                     )}
@@ -205,12 +237,12 @@ const SignInPage = () => {
                     <Stack sx={{ gap: 1 }}>
                         <Typography variant='h1'>Sign In</Typography>
                         {isCloud && (
-                            <Typography variant='body2' sx={{ color: theme.palette.grey[600] }}>
+                            <Typography variant='body2' sx={{ color: theme.palette.text.secondary }}>
                                 New sign-ups are currently closed.
                             </Typography>
                         )}
                         {isEnterpriseLicensed && (
-                            <Typography variant='body2' sx={{ color: theme.palette.grey[600] }}>
+                            <Typography variant='body2' sx={{ color: theme.palette.text.secondary }}>
                                 Have an invite code?{' '}
                                 <Link style={{ color: `${theme.palette.primary.main}` }} to='/register'>
                                     Sign up for an account
@@ -219,17 +251,25 @@ const SignInPage = () => {
                             </Typography>
                         )}
                     </Stack>
-                    <form onSubmit={doLogin}>
+                    <form onSubmit={doLogin} noValidate>
                         <Stack sx={{ width: '100%', flexDirection: 'column', alignItems: 'left', justifyContent: 'center', gap: 2 }}>
                             <Box sx={{ p: 0 }}>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Email<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={emailId}>
+                                        Email
+                                        <span style={{ color: theme.palette.error.main }} aria-hidden='true'>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={emailId}
                                     inputParam={usernameInput}
+                                    autoComplete='email'
+                                    required
+                                    ariaInvalid={hasError}
+                                    ariaDescribedBy={hasError ? errorAlertId : undefined}
                                     onChange={(newValue) => setUsernameVal(newValue)}
                                     value={usernameVal}
                                     showDialog={false}
@@ -237,13 +277,25 @@ const SignInPage = () => {
                             </Box>
                             <Box sx={{ p: 0 }}>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Password<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={passwordId}>
+                                        Password
+                                        <span style={{ color: theme.palette.error.main }} aria-hidden='true'>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
-                                <Input inputParam={passwordInput} onChange={(newValue) => setPasswordVal(newValue)} value={passwordVal} />
-                                <Typography variant='body2' sx={{ color: theme.palette.grey[600], mt: 1, textAlign: 'right' }}>
+                                <Input
+                                    id={passwordId}
+                                    inputParam={passwordInput}
+                                    autoComplete='current-password'
+                                    required
+                                    ariaInvalid={hasError}
+                                    ariaDescribedBy={hasError ? errorAlertId : undefined}
+                                    onChange={(newValue) => setPasswordVal(newValue)}
+                                    value={passwordVal}
+                                />
+                                <Typography variant='body2' sx={{ color: theme.palette.text.secondary, mt: 1, textAlign: 'right' }}>
                                     <Link style={{ color: theme.palette.primary.main }} to='/forgot-password'>
                                         Forgot password?
                                     </Link>
@@ -261,7 +313,6 @@ const SignInPage = () => {
                             {configuredSsoProviders &&
                                 configuredSsoProviders.map(
                                     (ssoProvider) =>
-                                        //https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-branding-in-apps
                                         ssoProvider === 'azure' && (
                                             <Button
                                                 key={ssoProvider}
@@ -269,8 +320,8 @@ const SignInPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={AzureSSOLoginIcon} alt={'MicrosoftSSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={AzureSSOLoginIcon} alt='' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >
@@ -288,8 +339,8 @@ const SignInPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={GoogleSSOLoginIcon} alt={'GoogleSSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={GoogleSSOLoginIcon} alt='' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >
@@ -307,8 +358,8 @@ const SignInPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={Auth0SSOLoginIcon} alt={'Auth0SSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={Auth0SSOLoginIcon} alt='' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >
@@ -326,8 +377,8 @@ const SignInPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={GithubSSOLoginIcon} alt={'GithubSSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={GithubSSOLoginIcon} alt='' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >

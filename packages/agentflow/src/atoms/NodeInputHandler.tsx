@@ -1,4 +1,4 @@
-import { ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ComponentType, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Handle, Position, useUpdateNodeInternals } from 'reactflow'
 
 import {
@@ -117,6 +117,7 @@ export function NodeInputHandler({
     variableItems
 }: NodeInputHandlerProps) {
     const theme = useTheme()
+    const fieldId = useId()
     const ref = useRef<HTMLDivElement>(null)
     const updateNodeInternals = useUpdateNodeInternals()
 
@@ -223,11 +224,13 @@ export function NodeInputHandler({
                 }
                 return (
                     <TextField
+                        id={fieldId}
                         fullWidth
                         size='small'
                         disabled={disabled}
                         placeholder={inputParam.placeholder}
                         value={value}
+                        inputProps={{ 'aria-required': !inputParam.optional || undefined }}
                         onChange={(e) => handleDataChange(e.target.value)}
                         sx={{ mt: 1 }}
                     />
@@ -236,12 +239,14 @@ export function NodeInputHandler({
             case 'number':
                 return (
                     <TextField
+                        id={fieldId}
                         fullWidth
                         size='small'
                         disabled={disabled}
                         type={inputParam.type === 'password' ? 'password' : 'number'}
                         placeholder={inputParam.placeholder}
                         value={value}
+                        inputProps={{ 'aria-required': !inputParam.optional || undefined }}
                         onChange={(e) => handleDataChange(e.target.value)}
                         sx={{ mt: 1 }}
                     />
@@ -416,11 +421,13 @@ export function NodeInputHandler({
                 // For unsupported types, render a basic text field
                 return (
                     <TextField
+                        id={fieldId}
                         fullWidth
                         size='small'
                         disabled={disabled}
                         placeholder={inputParam.placeholder}
                         value={typeof value === 'string' ? value : JSON.stringify(value)}
+                        inputProps={{ 'aria-required': !inputParam.optional || undefined }}
                         onChange={(e) => handleDataChange(e.target.value)}
                         sx={{ mt: 1 }}
                     />
@@ -475,16 +482,22 @@ export function NodeInputHandler({
                     )}
                     <Box sx={{ p: disablePadding ? 0 : 2 }}>
                         <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-                            <Typography>
+                            <Typography component='label' htmlFor={fieldId}>
                                 {inputParam?.label}
                                 {!inputParam?.optional && <span style={{ color: theme.palette.error.main }}>&nbsp;*</span>}
-                                {inputParam?.description && <TooltipWithParser title={inputParam.description} />}
+                                {inputParam?.description && (
+                                    <TooltipWithParser
+                                        title={inputParam.description}
+                                        ariaLabel={`More information about ${inputParam.label}`}
+                                    />
+                                )}
                             </Typography>
                             <div style={{ flexGrow: 1 }} />
                             {showVariableButton && (
                                 <Tooltip title={suggestionItems?.length ? 'Type {{ to select variables' : 'Select variable'}>
                                     <IconButton
                                         size='small'
+                                        aria-label='Select variable'
                                         sx={{ height: 25, width: 25 }}
                                         disabled={disabled}
                                         onClick={(e) =>
@@ -492,7 +505,7 @@ export function NodeInputHandler({
                                             setVariableAnchorEl(e.currentTarget)
                                         }
                                     >
-                                        <IconVariable size={20} style={{ color: theme.palette.info.main }} />
+                                        <IconVariable size={20} style={{ color: theme.palette.info.main }} aria-hidden='true' />
                                     </IconButton>
                                 </Tooltip>
                             )}
@@ -505,11 +518,12 @@ export function NodeInputHandler({
                                         ml: 0.5
                                     }}
                                     title='Expand'
+                                    aria-label='Expand'
                                     color='primary'
                                     disabled={disabled}
                                     onClick={() => setExpandOpen(true)}
                                 >
-                                    <IconArrowsMaximize />
+                                    <IconArrowsMaximize aria-hidden='true' />
                                 </IconButton>
                             )}
                         </div>
@@ -547,7 +561,18 @@ export function NodeInputHandler({
             )}
 
             {inputParam?.type === 'json' && inputParam.acceptVariable && (
-                <Dialog open={jsonDialogOpen} onClose={() => setJsonDialogOpen(false)} fullWidth maxWidth='sm'>
+                <Dialog
+                    open={jsonDialogOpen}
+                    onClose={() => setJsonDialogOpen(false)}
+                    fullWidth
+                    maxWidth='sm'
+                    PaperProps={{ sx: { maxWidth: 'calc(100vw - 24px)' } }}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                            e.stopPropagation()
+                        }
+                    }}
+                >
                     <DialogTitle>{inputParam.label}</DialogTitle>
                     <DialogContent>
                         <JsonInput

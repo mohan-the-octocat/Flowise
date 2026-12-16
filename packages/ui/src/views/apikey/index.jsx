@@ -77,6 +77,8 @@ function APIKeyRow(props) {
     const theme = useTheme()
 
     const permissions = props.apiKey.permissions || []
+    const isRevealed = props.showApiKeys.includes(props.apiKey.apiKey)
+    const keyName = props.apiKey.keyName || 'API key'
 
     return (
         <>
@@ -85,16 +87,26 @@ function APIKeyRow(props) {
                     {props.apiKey.keyName}
                 </StyledTableCell>
                 <StyledTableCell style={{ width: '25%' }}>
-                    {props.showApiKeys.includes(props.apiKey.apiKey)
-                        ? props.apiKey.apiKey
-                        : `${props.apiKey.apiKey.substring(0, 2)}${'•'.repeat(18)}${props.apiKey.apiKey.substring(
-                              props.apiKey.apiKey.length - 5
-                          )}`}
-                    <IconButton title='Copy' color='success' onClick={props.onCopyClick}>
-                        <IconCopy />
+                    {isRevealed ? (
+                        <span>{props.apiKey.apiKey}</span>
+                    ) : (
+                        <span aria-label='Masked secret value'>
+                            {`${props.apiKey.apiKey.substring(0, 2)}${'•'.repeat(18)}${props.apiKey.apiKey.substring(
+                                props.apiKey.apiKey.length - 5
+                            )}`}
+                        </span>
+                    )}
+                    <IconButton title='Copy' aria-label={`Copy API key ${keyName}`} color='success' onClick={props.onCopyClick}>
+                        <IconCopy aria-hidden='true' />
                     </IconButton>
-                    <IconButton title='Show' color='inherit' onClick={props.onShowAPIClick}>
-                        {props.showApiKeys.includes(props.apiKey.apiKey) ? <IconEyeOff /> : <IconEye />}
+                    <IconButton
+                        title={isRevealed ? 'Hide' : 'Show'}
+                        aria-label={isRevealed ? `Hide API key ${keyName}` : `Reveal API key ${keyName}`}
+                        aria-pressed={isRevealed}
+                        color='inherit'
+                        onClick={props.onShowAPIClick}
+                    >
+                        {isRevealed ? <IconEyeOff aria-hidden='true' /> : <IconEye aria-hidden='true' />}
                     </IconButton>
                     <Popover
                         open={props.open}
@@ -109,7 +121,11 @@ function APIKeyRow(props) {
                             horizontal: 'left'
                         }}
                     >
-                        <Typography variant='h6' sx={{ pl: 1, pr: 1, color: 'white', background: props.theme.palette.success.dark }}>
+                        <Typography
+                            role='status'
+                            variant='h6'
+                            sx={{ pl: 1, pr: 1, color: 'white', background: props.theme.palette.success.dark }}
+                        >
                             Copied!
                         </Typography>
                     </Popover>
@@ -140,23 +156,33 @@ function APIKeyRow(props) {
                 <StyledTableCell>
                     {props.apiKey.chatFlows.length}{' '}
                     {props.apiKey.chatFlows.length > 0 && (
-                        <IconButton aria-label='expand row' size='small' color='inherit' onClick={() => setOpen(!open)}>
-                            {props.apiKey.chatFlows.length > 0 && open ? <IconChevronsUp /> : <IconChevronsDown />}
+                        <IconButton
+                            aria-label={open ? `Collapse chatflows using ${keyName}` : `Expand chatflows using ${keyName}`}
+                            aria-expanded={open}
+                            size='small'
+                            color='inherit'
+                            onClick={() => setOpen(!open)}
+                        >
+                            {props.apiKey.chatFlows.length > 0 && open ? (
+                                <IconChevronsUp aria-hidden='true' />
+                            ) : (
+                                <IconChevronsDown aria-hidden='true' />
+                            )}
                         </IconButton>
                     )}
                 </StyledTableCell>
                 <StyledTableCell>{moment(props.apiKey.createdAt).format('MMMM Do, YYYY')}</StyledTableCell>
                 <Available permission={'apikeys:update,apikeys:create'}>
                     <StyledTableCell>
-                        <IconButton title='Edit' color='primary' onClick={props.onEditClick}>
-                            <IconEdit />
+                        <IconButton title='Edit' aria-label={`Edit API key ${keyName}`} color='primary' onClick={props.onEditClick}>
+                            <IconEdit aria-hidden='true' />
                         </IconButton>
                     </StyledTableCell>
                 </Available>
                 <Available permission={'apikeys:delete'}>
                     <StyledTableCell>
-                        <IconButton title='Delete' color='error' onClick={props.onDeleteClick}>
-                            <IconTrash />
+                        <IconButton title='Delete' aria-label={`Delete API key ${keyName}`} color='error' onClick={props.onDeleteClick}>
+                            <IconTrash aria-hidden='true' />
                         </IconButton>
                     </StyledTableCell>
                 </Available>
@@ -410,7 +436,8 @@ const APIKey = () => {
                                     <img
                                         style={{ objectFit: 'cover', height: '20vh', width: 'auto' }}
                                         src={APIEmptySVG}
-                                        alt='APIEmptySVG'
+                                        alt=''
+                                        aria-hidden='true'
                                     />
                                 </Box>
                                 <div>No API Keys Yet</div>
@@ -418,10 +445,13 @@ const APIKey = () => {
                         ) : (
                             <>
                                 <TableContainer
+                                    tabIndex={0}
+                                    role='region'
+                                    aria-label='API keys table'
                                     sx={{ border: 1, borderColor: theme.palette.grey[900] + 25, borderRadius: 2 }}
                                     component={Paper}
                                 >
-                                    <Table sx={{ minWidth: 650 }} aria-label='simple table'>
+                                    <Table sx={{ minWidth: 650 }} aria-label='API keys'>
                                         <TableHead
                                             sx={{
                                                 backgroundColor: customization.isDarkMode
@@ -437,10 +467,14 @@ const APIKey = () => {
                                                 <StyledTableCell>Usage</StyledTableCell>
                                                 <StyledTableCell>Updated</StyledTableCell>
                                                 <Available permission={'apikeys:update,apikeys:create'}>
-                                                    <StyledTableCell> </StyledTableCell>
+                                                    <StyledTableCell>
+                                                        <span className='sr-only'>Edit</span>
+                                                    </StyledTableCell>
                                                 </Available>
                                                 <Available permission={'apikeys:delete'}>
-                                                    <StyledTableCell> </StyledTableCell>
+                                                    <StyledTableCell>
+                                                        <span className='sr-only'>Delete</span>
+                                                    </StyledTableCell>
                                                 </Available>
                                             </TableRow>
                                         </TableHead>

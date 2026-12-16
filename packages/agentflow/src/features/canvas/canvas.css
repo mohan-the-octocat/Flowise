@@ -259,6 +259,7 @@
     height: 100%;
     border: none;
     background: transparent;
+    color: #111827;
     resize: none;
     font-family: inherit;
     font-size: 13px;
@@ -272,6 +273,55 @@
     padding: var(--agentflow-spacing-xl);
     min-width: 300px;
     min-height: 200px;
+}
+
+/* Visually hidden utility for live regions and accessible descriptions */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Skip navigation link */
+.agentflow-skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    z-index: 9999;
+    padding: 8px 16px;
+    background: #1565c0;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+.agentflow-skip-link:focus-visible,
+.agentflow-skip-link:focus {
+    left: 12px;
+    outline: 2px solid var(--agentflow-focus-ring-outer, #1d4ed8);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--agentflow-focus-ring-inner, #ffffff);
+}
+
+/* Dual-ring WCAG 2.1 AA focus-visible indicators */
+.agentflow-container :focus-visible,
+.agentflow-canvas .react-flow__node:focus-visible,
+.agentflow-canvas .react-flow__edge:focus-visible,
+.agentflow-canvas .react-flow__handle:focus-visible,
+.agentflow-canvas .react-flow__controls-button:focus-visible,
+.agentflow-palette-item:focus-visible,
+.agentflow-header-actions button:focus-visible {
+    outline: 2px solid var(--agentflow-focus-ring-outer, #1d4ed8);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--agentflow-focus-ring-inner, #ffffff);
 }
 
 /* Animations */
@@ -300,6 +350,29 @@
 
 .spin-animation {
     animation: spin 1s linear infinite;
+}
+
+/* Reduced motion support (SC 2.3.3 / BR-10) */
+@media (prefers-reduced-motion: reduce) {
+    .agentflow-container *,
+    .agentflow-container *::before,
+    .agentflow-container *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .agentflow-node-running,
+    .spin-animation {
+        animation: none !important;
+    }
+
+    .agentflow-canvas .react-flow__edge.animated path,
+    .agentflow-canvas .react-flow__connection.animated path {
+        animation: none !important;
+        stroke-dasharray: 5 5;
+    }
 }
 
 /* Responsive */

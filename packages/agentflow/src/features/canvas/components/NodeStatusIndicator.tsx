@@ -62,11 +62,14 @@ function NodeStatusIndicatorComponent({ status, error }: NodeStatusIndicatorProp
     const isTransparentBg = status === 'STOPPED' || status === 'TERMINATED' || status === 'WAITING_FOR_INPUT'
 
     const tooltipTitle = status === 'ERROR' ? error || 'Error' : status === 'WAITING_FOR_INPUT' ? 'Waiting for input' : ''
+    const statusAriaLabel = error ? `Status: ${status} - ${error}` : `Status: ${status}`
 
     return (
         <Tooltip title={tooltipTitle} placement='top' arrow disableInteractive>
             <Avatar
                 variant='rounded'
+                role='img'
+                aria-label={statusAriaLabel}
                 sx={{
                     width: 22,
                     height: 22,
@@ -98,6 +101,8 @@ function NodeWarningIndicatorComponent({ message }: NodeWarningIndicatorProps) {
         <Tooltip placement='right-start' title={<span style={{ whiteSpace: 'pre-line' }}>{message}</span>}>
             <Avatar
                 variant='rounded'
+                role='img'
+                aria-label={`Warning: ${message}`}
                 sx={{
                     width: 22,
                     height: 22,
@@ -109,7 +114,7 @@ function NodeWarningIndicatorComponent({ message }: NodeWarningIndicatorProps) {
                     left: -10
                 }}
             >
-                <IconAlertCircleFilled color='orange' />
+                <IconAlertCircleFilled color='#b45309' aria-hidden='true' />
             </Avatar>
         </Tooltip>
     )

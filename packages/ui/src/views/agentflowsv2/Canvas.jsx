@@ -16,7 +16,7 @@ import {
 import { omit, cloneDeep } from 'lodash'
 
 // material-ui
-import { Toolbar, Box, AppBar, Button, Fab } from '@mui/material'
+import { Toolbar, Box, AppBar, Button, Fab, Snackbar, Alert } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 
 // project imports
@@ -28,6 +28,8 @@ import StickyNote from './StickyNote'
 import CanvasHeader from '@/views/canvas/CanvasHeader'
 import AddNodes from '@/views/canvas/AddNodes'
 import ConfirmDialog from '@/ui-component/dialog/ConfirmDialog'
+import ConnectNodeDialog from '@/ui-component/dialog/ConnectNodeDialog'
+import CanvasShortcutsPopover from '@/ui-component/dialog/CanvasShortcutsPopover'
 import EditNodeDialog from '@/views/agentflowsv2/EditNodeDialog'
 import ChatPopUp from '@/views/chatmessage/ChatPopUp'
 import ScheduleHistoryFAB from '@/views/schedule/ScheduleHistoryFAB'
@@ -41,10 +43,14 @@ import chatflowsApi from '@/api/chatflows'
 
 // Hooks
 import useApi from '@/hooks/useApi'
+import { useAuth } from '@/hooks/useAuth'
 import useConfirm from '@/hooks/useConfirm'
+import useReducedMotion from '@/hooks/useReducedMotion'
+import useCanvasKeyboardAuthoring from '@/hooks/useCanvasKeyboardAuthoring'
+import useDocumentTitle from '@/hooks/useDocumentTitle'
 
 // icons
-import { IconX, IconRefreshAlert, IconMagnetFilled, IconMagnetOff, IconArtboard, IconArtboardOff } from '@tabler/icons-react'
+import { IconX, IconRefreshAlert, IconMagnetFilled, IconMagnetOff, IconArtboard, IconArtboardOff, IconKeyboard } from '@tabler/icons-react'
 
 // utils
 import {
@@ -55,6 +61,7 @@ import {
     updateOutdatedNodeEdge,
     isValidConnectionAgentflowV2
 } from '@/utils/genericHelper'
+import { computeStaggeredInsertPosition } from '@/utils/keyboardCanvas'
 import useNotifier from '@/utils/useNotifier'
 import { usePrompt } from '@/utils/usePrompt'
 
@@ -80,12 +87,17 @@ const AgentflowCanvas = () => {
     const canvasTitle = URLpath.includes('agentcanvas') ? 'Agent' : 'Chatflow'
 
     const { confirm } = useConfirm()
+    const { hasPermission } = useAuth()
+    const prefersReducedMotion = useReducedMotion()
+    const canEditCanvas = chatflowId ? hasPermission('agentflows:update') : hasPermission('agentflows:create,agentflows:update')
 
     const dispatch = useDispatch()
     const canvas = useSelector((state) => state.canvas)
     const [canvasDataStore, setCanvasDataStore] = useState(canvas)
     const [chatflow, setChatflow] = useState(null)
     const { reactFlowInstance, setReactFlowInstance } = useContext(flowContext)
+
+    useDocumentTitle('Agentflow Canvas', chatflow?.name)
 
     // ==============================|| Snackbar ||============================== //
 
@@ -116,8 +128,13 @@ const AgentflowCanvas = () => {
     const [editNodeDialogProps, setEditNodeDialogProps] = useState({})
     const [isSnappingEnabled, setIsSnappingEnabled] = useState(false)
     const [isBackgroundEnabled, setIsBackgroundEnabled] = useState(true)
+    const [connectDialogOpen, setConnectDialogOpen] = useState(false)
+    const [connectSourceNode, setConnectSourceNode] = useState(null)
+    const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
     const reactFlowWrapper = useRef(null)
+    const shortcutsButtonRef = useRef(null)
+    const insertionCountRef = useRef(0)
 
     // ==============================|| Chatflow API ||============================== //
 
@@ -479,6 +496,7 @@ const AgentflowCanvas = () => {
     })
 
     const triggerConfetti = () => {
+        if (prefersReducedMotion) return
         setTimeout(() => {
             confettiReward()
         }, 50)
@@ -676,10 +694,131 @@ const AgentflowCanvas = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [getNodesApi.data, chatflowId])
 
+    const {
+        politeAnnouncement,
+        assertiveAnnouncement,
+        announcePolite,
+        announceAssertive,
+        undoBanner,
+        handleUndoDelete,
+        handleCloseUndoBanner
+    } = useCanvasKeyboardAuthoring({
+        containerRef: reactFlowWrapper,
+        nodes,
+        setNodes,
+        edges,
+        setEdges,
+        selectedNode,
+        setSelectedNode,
+        canEdit: canEditCanvas,
+        readOnly: false,
+        isMarketplace: false,
+        setDirty,
+        onEditNode: (node) => onNodeDoubleClick(null, node),
+        onOpenConnectDialog: (node) => {
+            setConnectSourceNode(node)
+            setConnectDialogOpen(true)
+        },
+        onToggleShortcuts: () => setShortcutsOpen((prev) => !prev)
+    })
+
+    const handleAddNodeByKeyboard = useCallback(
+        (rawNodeData) => {
+            if (!canEditCanvas || !rawNodeData) {
+                announcePolite('Canvas is read-only. Adding nodes is disabled.')
+                return
+            }
+
+            const existingNodes = reactFlowInstance ? reactFlowInstance.getNodes() : nodes || []
+            if (rawNodeData.name === 'startAgentflow' && existingNodes.find((node) => node.data?.name === 'startAgentflow')) {
+                announceAssertive('Only one start node is allowed')
+                enqueueSnackbar({
+                    message: 'Only one start node is allowed',
+                    options: {
+                        key: new Date().getTime() + Math.random(),
+                        variant: 'error',
+                        persist: true,
+                        action: (key) => (
+                            <Button style={{ color: 'white' }} aria-label='Dismiss notification' onClick={() => closeSnackbar(key)}>
+                                <IconX aria-hidden='true' />
+                            </Button>
+                        )
+                    }
+                })
+                return
+            }
+
+            const position = computeStaggeredInsertPosition(reactFlowInstance, reactFlowWrapper.current, insertionCountRef.current)
+            insertionCountRef.current += 1
+
+            const clonedNodeData = cloneDeep(rawNodeData)
+            const newNodeId = getUniqueNodeId(clonedNodeData, existingNodes)
+            const newNodeLabel = getUniqueNodeLabel(clonedNodeData, existingNodes)
+
+            let nodeType = 'agentFlow'
+            if (clonedNodeData.type === 'Iteration') {
+                nodeType = 'iteration'
+            } else if (clonedNodeData.type === 'StickyNote') {
+                nodeType = 'stickyNote'
+            }
+
+            const newNode = {
+                id: newNodeId,
+                position,
+                type: nodeType,
+                selected: true,
+                data: {
+                    ...initNode(clonedNodeData, newNodeId, true),
+                    label: newNodeLabel,
+                    selected: true
+                }
+            }
+
+            setSelectedNode(newNode)
+            setNodes((nds = []) =>
+                nds
+                    .map((node) => ({
+                        ...node,
+                        selected: false,
+                        data: {
+                            ...node.data,
+                            selected: false
+                        }
+                    }))
+                    .concat(newNode)
+            )
+            setTimeout(() => setDirty(), 0)
+            announcePolite(`Added ${newNodeLabel || newNodeId} node to canvas`)
+            requestAnimationFrame(() => {
+                const wrapper = reactFlowWrapper.current?.querySelector(`[data-node-id="${newNodeId}"]`)
+                wrapper?.focus()
+            })
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [canEditCanvas, reactFlowInstance, nodes, setNodes, announcePolite, announceAssertive]
+    )
+
+    const handleKeyboardConnect = useCallback(
+        (connection, targetNode) => {
+            onConnect(connection)
+            setConnectDialogOpen(false)
+            const sourceLabel = connectSourceNode?.data?.label || connection.source
+            const targetLabel = targetNode?.data?.label || connection.target
+            announcePolite(`Connected ${sourceLabel} to ${targetLabel}`)
+            requestAnimationFrame(() => {
+                const wrapper = reactFlowWrapper.current?.querySelector(`[data-node-id="${connection.source}"]`)
+                wrapper?.focus()
+            })
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [connectSourceNode, announcePolite]
+    )
+
     return (
         <>
             <span
                 id='canvasConfetti'
+                aria-hidden='true'
                 style={{
                     position: 'fixed',
                     top: '50%',
@@ -716,7 +855,13 @@ const AgentflowCanvas = () => {
                 </AppBar>
                 <Box sx={{ pt: '70px', height: '100vh', width: '100%' }}>
                     <div className='reactflow-parent-wrapper'>
-                        <div className='reactflow-wrapper' ref={reactFlowWrapper}>
+                        <div className='reactflow-wrapper' ref={reactFlowWrapper} role='region' aria-label='Agentflow workflow canvas'>
+                            <div className='sr-only' role='status' aria-live='polite' aria-atomic='true'>
+                                {politeAnnouncement}
+                            </div>
+                            <div className='sr-only' role='alert' aria-live='assertive' aria-atomic='true'>
+                                {assertiveAnnouncement}
+                            </div>
                             <ReactFlow
                                 nodes={nodes}
                                 edges={edges}
@@ -732,7 +877,7 @@ const AgentflowCanvas = () => {
                                 onConnect={onConnect}
                                 onInit={setReactFlowInstance}
                                 fitView
-                                deleteKeyCode={canvas.canvasDialogShow ? null : ['Delete']}
+                                deleteKeyCode={null}
                                 minZoom={0.5}
                                 snapGrid={[25, 25]}
                                 snapToGrid={isSnappingEnabled}
@@ -748,24 +893,39 @@ const AgentflowCanvas = () => {
                                     }}
                                 >
                                     <button
+                                        type='button'
                                         className='react-flow__controls-button react-flow__controls-interactive'
                                         onClick={() => {
                                             setIsSnappingEnabled(!isSnappingEnabled)
                                         }}
-                                        title='toggle snapping'
-                                        aria-label='toggle snapping'
+                                        title='Toggle snapping'
+                                        aria-label='Toggle snapping'
+                                        aria-pressed={isSnappingEnabled}
                                     >
-                                        {isSnappingEnabled ? <IconMagnetFilled /> : <IconMagnetOff />}
+                                        {isSnappingEnabled ? <IconMagnetFilled aria-hidden='true' /> : <IconMagnetOff aria-hidden='true' />}
                                     </button>
                                     <button
+                                        type='button'
                                         className='react-flow__controls-button react-flow__controls-interactive'
                                         onClick={() => {
                                             setIsBackgroundEnabled(!isBackgroundEnabled)
                                         }}
-                                        title='toggle background'
-                                        aria-label='toggle background'
+                                        title='Toggle background'
+                                        aria-label='Toggle background'
+                                        aria-pressed={isBackgroundEnabled}
                                     >
-                                        {isBackgroundEnabled ? <IconArtboard /> : <IconArtboardOff />}
+                                        {isBackgroundEnabled ? <IconArtboard aria-hidden='true' /> : <IconArtboardOff aria-hidden='true' />}
+                                    </button>
+                                    <button
+                                        ref={shortcutsButtonRef}
+                                        type='button'
+                                        className='react-flow__controls-button react-flow__controls-interactive'
+                                        onClick={() => setShortcutsOpen((prev) => !prev)}
+                                        title='Keyboard shortcuts (?)'
+                                        aria-label='Keyboard shortcuts'
+                                        aria-expanded={shortcutsOpen}
+                                    >
+                                        <IconKeyboard aria-hidden='true' />
                                     </button>
                                 </Controls>
                                 <MiniMap
@@ -784,6 +944,8 @@ const AgentflowCanvas = () => {
                                     nodesData={getNodesApi.data}
                                     node={selectedNode}
                                     onFlowGenerated={triggerConfetti}
+                                    onAddNode={handleAddNodeByKeyboard}
+                                    readOnly={!canEditCanvas}
                                 />
                                 <EditNodeDialog
                                     show={editNodeDialogOpen}
@@ -803,11 +965,11 @@ const AgentflowCanvas = () => {
                                             }
                                         }}
                                         size='small'
-                                        aria-label='sync'
+                                        aria-label='Sync outdated nodes'
                                         title='Sync Nodes'
                                         onClick={() => syncNodes()}
                                     >
-                                        <IconRefreshAlert />
+                                        <IconRefreshAlert aria-hidden='true' />
                                     </Fab>
                                 )}
                                 {isScheduleFlow ? (
@@ -819,6 +981,39 @@ const AgentflowCanvas = () => {
                                 )}
                                 {!chatPopupOpen && <ValidationPopUp isAgentCanvas={true} chatflowid={chatflowId} />}
                             </ReactFlow>
+                            <ConnectNodeDialog
+                                open={connectDialogOpen}
+                                sourceNode={connectSourceNode}
+                                nodes={nodes || []}
+                                isAgentflowV2={true}
+                                isValidConnection={(connection) =>
+                                    reactFlowInstance ? isValidConnectionAgentflowV2(connection, reactFlowInstance) : true
+                                }
+                                onConnect={handleKeyboardConnect}
+                                onClose={() => setConnectDialogOpen(false)}
+                            />
+                            <CanvasShortcutsPopover
+                                anchorEl={shortcutsButtonRef.current}
+                                open={shortcutsOpen}
+                                onClose={() => setShortcutsOpen(false)}
+                            />
+                            <Snackbar
+                                open={undoBanner.open}
+                                onClose={handleCloseUndoBanner}
+                                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                            >
+                                <Alert
+                                    severity='info'
+                                    role='status'
+                                    action={
+                                        <Button color='inherit' size='small' onClick={handleUndoDelete}>
+                                            Undo
+                                        </Button>
+                                    }
+                                >
+                                    {undoBanner.message}
+                                </Alert>
+                            </Snackbar>
                         </div>
                     </div>
                 </Box>

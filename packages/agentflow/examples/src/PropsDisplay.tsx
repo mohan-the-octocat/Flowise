@@ -24,6 +24,8 @@ export function PropsDisplay({ exampleName, props, exampleId, showProps, onToggl
         >
             {/* Accordion Header */}
             <button
+                type='button'
+                aria-expanded={showProps}
                 onClick={() => onToggleProps(!showProps)}
                 style={{
                     width: '100%',
@@ -45,16 +47,18 @@ export function PropsDisplay({ exampleName, props, exampleId, showProps, onToggl
                     if (!showProps) e.currentTarget.style.background = 'transparent'
                 }}
             >
-                <span style={{ fontSize: '14px', color: '#666' }}>{showProps ? '▼' : '▶'}</span>
-                <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#333' }}>Agentflow Props</h3>
+                <span aria-hidden='true' style={{ fontSize: '14px', color: '#4b5563' }}>
+                    {showProps ? '▼' : '▶'}
+                </span>
+                <span style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#111827' }}>Agentflow Props</span>
                 <span
                     style={{
                         fontSize: '11px',
                         background: '#e3f2fd',
-                        color: '#1976d2',
+                        color: '#1558a0',
                         padding: '2px 8px',
                         borderRadius: '12px',
-                        fontWeight: 500
+                        fontWeight: 600
                     }}
                 >
                     {Object.keys(props).length} props

@@ -265,17 +265,21 @@ const Credentials = () => {
                                     <img
                                         style={{ objectFit: 'cover', height: '16vh', width: 'auto' }}
                                         src={CredentialEmptySVG}
-                                        alt='CredentialEmptySVG'
+                                        alt=''
+                                        aria-hidden='true'
                                     />
                                 </Box>
                                 <div>No Credentials Yet</div>
                             </Stack>
                         ) : (
                             <TableContainer
+                                tabIndex={0}
+                                role='region'
+                                aria-label='Credentials table'
                                 sx={{ border: 1, borderColor: theme.palette.grey[900] + 25, borderRadius: 2 }}
                                 component={Paper}
                             >
-                                <Table sx={{ minWidth: 650 }} aria-label='simple table'>
+                                <Table sx={{ minWidth: 650 }} aria-label='Credentials'>
                                     <TableHead
                                         sx={{
                                             backgroundColor: customization.isDarkMode
@@ -288,9 +292,15 @@ const Credentials = () => {
                                             <StyledTableCell>Name</StyledTableCell>
                                             <StyledTableCell>Last Updated</StyledTableCell>
                                             <StyledTableCell>Created</StyledTableCell>
-                                            <StyledTableCell style={{ width: '5%' }}> </StyledTableCell>
-                                            <StyledTableCell style={{ width: '5%' }}> </StyledTableCell>
-                                            <StyledTableCell style={{ width: '5%' }}> </StyledTableCell>
+                                            <StyledTableCell style={{ width: '5%' }}>
+                                                <span className='sr-only'>Share</span>
+                                            </StyledTableCell>
+                                            <StyledTableCell style={{ width: '5%' }}>
+                                                <span className='sr-only'>Edit</span>
+                                            </StyledTableCell>
+                                            <StyledTableCell style={{ width: '5%' }}>
+                                                <span className='sr-only'>Delete</span>
+                                            </StyledTableCell>
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
@@ -367,7 +377,8 @@ const Credentials = () => {
                                                                             padding: 5,
                                                                             objectFit: 'contain'
                                                                         }}
-                                                                        alt={credential.credentialName}
+                                                                        alt=''
+                                                                        aria-hidden='true'
                                                                         src={`${baseURL}/api/v1/components-credentials-icon/${credential.credentialName}`}
                                                                         onError={(e) => {
                                                                             e.target.onerror = null
@@ -392,30 +403,33 @@ const Credentials = () => {
                                                                         permissionId={'credentials:share'}
                                                                         display={'feat:workspaces'}
                                                                         title='Share'
+                                                                        aria-label={`Share credential ${credential.name}`}
                                                                         color='primary'
                                                                         onClick={() => share(credential)}
                                                                     >
-                                                                        <IconShare />
+                                                                        <IconShare aria-hidden='true' />
                                                                     </PermissionIconButton>
                                                                 </StyledTableCell>
                                                                 <StyledTableCell>
                                                                     <PermissionIconButton
                                                                         permissionId={'credentials:create,credentials:update'}
                                                                         title='Edit'
+                                                                        aria-label={`Edit credential ${credential.name}`}
                                                                         color='primary'
                                                                         onClick={() => edit(credential)}
                                                                     >
-                                                                        <IconEdit />
+                                                                        <IconEdit aria-hidden='true' />
                                                                     </PermissionIconButton>
                                                                 </StyledTableCell>
                                                                 <StyledTableCell>
                                                                     <PermissionIconButton
                                                                         permissionId={'credentials:delete'}
                                                                         title='Delete'
+                                                                        aria-label={`Delete credential ${credential.name}`}
                                                                         color='error'
                                                                         onClick={() => deleteCredential(credential)}
                                                                     >
-                                                                        <IconTrash />
+                                                                        <IconTrash aria-hidden='true' />
                                                                     </PermissionIconButton>
                                                                 </StyledTableCell>
                                                             </>

@@ -1,12 +1,13 @@
 import { createPortal } from 'react-dom'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import PropTypes from 'prop-types'
 
-import { Button, Dialog, DialogActions, DialogContent, OutlinedInput, DialogTitle } from '@mui/material'
+import { Button, Dialog, DialogActions, DialogContent, OutlinedInput, DialogTitle, InputLabel } from '@mui/material'
 import { StyledButton } from '@/ui-component/button/StyledButton'
 
 const SaveChatflowDialog = ({ show, dialogProps, onCancel, onConfirm }) => {
-    const portalElement = document.getElementById('portal')
+    const portalElement = typeof document !== 'undefined' ? document.getElementById('portal') : null
+    const inputRef = useRef(null)
 
     const [chatflowName, setChatflowName] = useState('')
     const [isReadyToSave, setIsReadyToSave] = useState(false)
@@ -16,24 +17,41 @@ const SaveChatflowDialog = ({ show, dialogProps, onCancel, onConfirm }) => {
         else setIsReadyToSave(false)
     }, [chatflowName])
 
+    const handleDialogKeyDown = (event) => {
+        if (event.key === 'Escape') {
+            event.stopPropagation()
+        }
+    }
+
     const component = show ? (
         <Dialog
             open={show}
             fullWidth
             maxWidth='xs'
             onClose={onCancel}
-            aria-labelledby='alert-dialog-title'
-            aria-describedby='alert-dialog-description'
-            disableRestoreFocus // needed due to StrictMode
+            onKeyDown={handleDialogKeyDown}
+            aria-labelledby='save-chatflow-dialog-title'
+            TransitionProps={{
+                onEntered: () => {
+                    inputRef.current?.focus()
+                }
+            }}
+            PaperProps={{
+                sx: {
+                    maxWidth: 'calc(100vw - 24px)',
+                    maxHeight: 'calc(100vh - 32px)'
+                }
+            }}
         >
-            <DialogTitle sx={{ fontSize: '1rem' }} id='alert-dialog-title'>
+            <DialogTitle sx={{ fontSize: '1rem' }} id='save-chatflow-dialog-title'>
                 {dialogProps.title}
             </DialogTitle>
             <DialogContent>
+                <InputLabel htmlFor='chatflow-name' sx={{ mt: 0.5, mb: 0.5, fontSize: '0.875rem' }}>
+                    Name
+                </InputLabel>
                 <OutlinedInput
-                    // eslint-disable-next-line jsx-a11y/no-autofocus
-                    autoFocus
-                    sx={{ mt: 1 }}
+                    inputRef={inputRef}
                     id='chatflow-name'
                     type='text'
                     fullWidth
@@ -54,7 +72,7 @@ const SaveChatflowDialog = ({ show, dialogProps, onCancel, onConfirm }) => {
         </Dialog>
     ) : null
 
-    return createPortal(component, portalElement)
+    return portalElement ? createPortal(component, portalElement) : component
 }
 
 SaveChatflowDialog.propTypes = {

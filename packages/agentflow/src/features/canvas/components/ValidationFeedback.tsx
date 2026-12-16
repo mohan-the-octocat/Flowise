@@ -65,7 +65,9 @@ function ValidationFeedbackComponent({ nodes, edges, availableNodes, setNodes }:
     const [results, setResults] = useState<NodeValidationResult[]>([])
     const [hasValidated, setHasValidated] = useState(false)
     const [successSnackbar, setSuccessSnackbar] = useState(false)
+    const [liveAnnouncement, setLiveAnnouncement] = useState('')
     const containerRef = useRef<HTMLDivElement>(null)
+    const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
     const handleToggle = useCallback(() => {
         setOpen((prev) => !prev)
@@ -75,20 +77,41 @@ function ValidationFeedbackComponent({ nodes, edges, availableNodes, setNodes }:
         setOpen(false)
     }, [])
 
+    const scheduleAnnouncement = useCallback((message: string) => {
+        if (announceTimerRef.current) {
+            clearTimeout(announceTimerRef.current)
+        }
+        announceTimerRef.current = setTimeout(() => {
+            setLiveAnnouncement(message)
+            announceTimerRef.current = null
+        }, 400)
+    }, [])
+
+    useEffect(() => {
+        return () => {
+            if (announceTimerRef.current) {
+                clearTimeout(announceTimerRef.current)
+            }
+        }
+    }, [])
+
     const handleValidate = useCallback(() => {
         const result = validateFlow(nodes, edges, availableNodes)
         const grouped = groupErrorsByNode(result.errors, nodes)
         setResults(grouped)
         setHasValidated(true)
 
-        // Show green success toast when no issues found
-        if (grouped.length === 0) {
+        const totalIssues = grouped.reduce((sum, item) => sum + item.issues.length, 0)
+        if (totalIssues === 0) {
             setSuccessSnackbar(true)
+            scheduleAnnouncement('Flow validation passed')
+        } else {
+            scheduleAnnouncement(`${totalIssues} flow validation ${totalIssues === 1 ? 'issue' : 'issues'} found`)
         }
 
         // Push validation errors to node data for border highlighting
         setNodes((prev) => applyValidationErrorsToNodes(prev, result.errors))
-    }, [nodes, edges, availableNodes, setNodes])
+    }, [nodes, edges, availableNodes, setNodes, scheduleAnnouncement])
 
     const getNodeIcon = (item: NodeValidationResult) => {
         const foundIcon = getAgentflowIcon(item.name)
@@ -109,7 +132,7 @@ function ValidationFeedbackComponent({ nodes, edges, availableNodes, setNodes }:
                         flexShrink: 0
                     }}
                 >
-                    <IconComp size={16} />
+                    <IconComp size={16} aria-hidden='true' />
                 </Box>
             )
         }
@@ -120,7 +143,7 @@ function ValidationFeedbackComponent({ nodes, edges, availableNodes, setNodes }:
                     width: 28,
                     height: 28,
                     borderRadius: '4px',
-                    backgroundColor: '#9e9e9e',
+                    backgroundColor: '#595959',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -128,7 +151,7 @@ function ValidationFeedbackComponent({ nodes, edges, availableNodes, setNodes }:
                     flexShrink: 0
                 }}
             >
-                <IconExclamationCircle size={16} />
+                <IconExclamationCircle size={16} aria-hidden='true' />
             </Box>
         )
     }
@@ -143,11 +166,16 @@ function ValidationFeedbackComponent({ nodes, edges, availableNodes, setNodes }:
 
     return (
         <>
+            <div role='status' aria-live='polite' aria-atomic='true' className='sr-only'>
+                {liveAnnouncement}
+            </div>
             <ClickAwayListener onClickAway={handleClose}>
                 <div ref={containerRef} style={{ position: 'relative' }}>
                     <Fab
                         size='small'
                         aria-label='validation'
+                        aria-expanded={open}
+                        aria-controls='validation-feedback-panel'
                         title='Validate flow'
                         onClick={handleToggle}
                         sx={{
@@ -159,18 +187,25 @@ function ValidationFeedbackComponent({ nodes, edges, availableNodes, setNodes }:
                             }
                         }}
                     >
-                        {open ? <IconX /> : <IconChecklist />}
+                        {open ? <IconX aria-hidden='true' /> : <IconChecklist aria-hidden='true' />}
                     </Fab>
 
                     {open && (
                         <Paper
+                            id='validation-feedback-panel'
                             elevation={16}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Escape') {
+                                    e.stopPropagation()
+                                    handleClose()
+                                }
+                            }}
                             sx={{
                                 position: 'absolute',
                                 top: '100%',
                                 right: 0,
                                 mt: 1.5,
-                                width: 400,
+                                width: 'min(400px, calc(100vw - 24px))',
                                 zIndex: tokens.zIndex.canvasPanel
                             }}
                         >

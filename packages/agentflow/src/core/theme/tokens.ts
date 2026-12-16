@@ -24,17 +24,18 @@ const baseColors = {
     gray50: '#fafafa',
     gray75: '#f5f5f5',
     gray100: '#f8f9fa',
+    gray150: '#f1f5f9',
     gray200: '#e2e2e2',
-    gray300: '#e0e0e0',
-    gray400: '#bdbdbd',
-    gray500: '#9e9e9e',
-    gray600: '#757575',
-    gray700: '#666',
-    gray800: '#333',
+    gray300: '#6e7785',
+    gray400: '#4b5563',
+    gray500: '#6e7785',
+    gray600: '#596273',
+    gray700: '#4b5563',
+    gray800: '#111827',
 
     // Dark mode grays
-    lightBorderDefault: '#21212125',
-    darkBorderDefault: 'rgba(255, 255, 255, 0.145)',
+    lightBorderDefault: '#6e7785',
+    darkBorderDefault: '#7c85ab',
     darkGray100: '#1a1a1a',
     darkGray200: '#1a1a2e',
     darkGray300: '#252525',
@@ -44,46 +45,67 @@ const baseColors = {
     darkGray460: '#454c59',
     darkGray500: '#404040',
     darkBlueHover: '#233345',
-    darkGray600: '#525252',
+    darkGray600: '#94a3b8',
     darkGray700: '#555',
-    darkGray750: '#888',
+    darkGray750: '#8b93a1',
     darkGray800: '#aaa',
+    darkTextPrimary: '#f8fafc',
+    darkTextSecondary: '#cbd5e1',
+    darkTextTertiary: '#a8b5c8',
 
-    // Status colors
-    success: '#4caf50',
-    error: '#f44336',
-    warning: '#ff9800',
+    // Status colors (light-safe AA defaults)
+    success: '#15803d',
+    error: '#b91c1c',
+    warning: '#a16207',
     warningBg: '#fefcbf',
     warningText: '#744210',
-    info: '#2196f3',
+    info: '#0369a1',
+
+    // Dark mode status colors (AA >= 4.5:1 on dark surfaces)
+    darkPrimary: '#60a5fa',
+    darkPrimaryContrast: '#0b1320',
+    darkSuccess: '#4ade80',
+    darkSuccessContrast: '#052010',
+    darkError: '#fca5a5',
+    darkErrorContrast: '#230909',
+    darkWarning: '#fcd34d',
+    darkWarningContrast: '#1f1400',
+    darkInfo: '#7dd3fc',
+    darkInfoContrast: '#061a26',
+
+    // Focus ring colors (dual-ring >= 3:1 in both modes)
+    focusOuterLight: '#1565c0',
+    focusInnerLight: '#ffffff',
+    focusOuterDark: '#64b5f6',
+    focusInnerDark: '#191b1f',
 
     // MUI palette colors - primary (blue)
     primaryLight: '#e3f2fd',
-    primaryMain: '#2196f3',
-    primaryDark: '#1e88e5',
+    primaryMain: '#1d4ed8',
+    primaryDark: '#1e40af',
 
     // MUI palette colors - secondary (purple)
     secondaryLight: '#ede7f6',
-    secondaryMain: '#673ab7',
-    secondaryDark: '#5e35b1',
+    secondaryMain: '#5e35b1',
+    secondaryDark: '#4527a0',
     darkSecondaryLight: '#454c59',
-    darkSecondaryMain: '#7c4dff',
+    darkSecondaryMain: '#b39ddb',
     darkSecondaryDark: '#ffffff',
 
     // MUI palette colors - success (green)
     successLight: '#cdf5d8',
-    successMain: '#00e676',
-    successDark: '#00c853',
+    successMain: '#15803d',
+    successDark: '#146c3b',
 
     // MUI palette colors - error (red)
     errorLight: '#f3d2d2',
-    errorMain: '#f44336',
-    errorDark: '#c62828',
+    errorMain: '#b91c1c',
+    errorDark: '#991b1b',
 
-    // MUI palette colors - warning (yellow)
+    // MUI palette colors - warning (amber)
     warningLight: '#fff8e1',
-    warningMain: '#ffe57f',
-    warningDark: '#ffc107',
+    warningMain: '#a16207',
+    warningDark: '#854d0e',
 
     // Node type colors (brand colors)
     nodeCondition: '#FFB938',
@@ -103,11 +125,11 @@ const baseColors = {
     nodeExecuteFlow: '#a3b18a',
 
     // Gradient colors
-    gradientOrange: '#FF6B6B',
-    gradientRed: '#FF8E53',
+    gradientOrange: '#c2410c',
+    gradientRed: '#b91c1c',
 
-    // CSS keyword 'orange' — used by V2 sync-nodes FAB; kept explicit so it tracks V2 exactly
-    orange: '#ffa500'
+    // Accessible high-contrast amber-orange for sync-nodes FAB (>= 4.5:1 with #fff)
+    orange: '#b45309'
 } as const
 
 export const tokens = {
@@ -139,8 +161,8 @@ export const tokens = {
             cardHover: { light: baseColors.gray75, dark: baseColors.darkGray500 },
             header: { light: baseColors.white, dark: baseColors.darkGray400 },
             input: { light: baseColors.gray50, dark: baseColors.darkGray450 },
-            optionHover: { light: '', dark: baseColors.darkBlueHover },
-            listItemSelected: { light: '', dark: baseColors.darkGray460 }
+            optionHover: { light: baseColors.gray150, dark: baseColors.darkBlueHover },
+            listItemSelected: { light: baseColors.secondaryLight, dark: baseColors.darkGray460 }
         },
 
         border: {
@@ -151,9 +173,49 @@ export const tokens = {
         },
 
         text: {
-            primary: { light: baseColors.gray800, dark: baseColors.white },
-            secondary: { light: baseColors.gray700, dark: baseColors.gray500 },
-            tertiary: { light: baseColors.gray600, dark: baseColors.gray500 }
+            primary: { light: baseColors.gray800, dark: baseColors.darkTextPrimary },
+            secondary: { light: baseColors.gray700, dark: baseColors.darkTextSecondary },
+            tertiary: { light: baseColors.gray600, dark: baseColors.darkTextTertiary }
+        },
+
+        // Mode-split semantic tokens (WCAG 2.1 AA >= 4.5:1 in both light and dark modes)
+        semanticByMode: {
+            primary: {
+                light: baseColors.primaryMain,
+                dark: baseColors.darkPrimary,
+                contrastLight: '#ffffff',
+                contrastDark: baseColors.darkPrimaryContrast
+            },
+            success: {
+                light: baseColors.success,
+                dark: baseColors.darkSuccess,
+                contrastLight: '#ffffff',
+                contrastDark: baseColors.darkSuccessContrast
+            },
+            error: {
+                light: baseColors.error,
+                dark: baseColors.darkError,
+                contrastLight: '#ffffff',
+                contrastDark: baseColors.darkErrorContrast
+            },
+            warning: {
+                light: baseColors.warning,
+                dark: baseColors.darkWarning,
+                contrastLight: '#ffffff',
+                contrastDark: baseColors.darkWarningContrast
+            },
+            info: {
+                light: baseColors.info,
+                dark: baseColors.darkInfo,
+                contrastLight: '#ffffff',
+                contrastDark: baseColors.darkInfoContrast
+            }
+        },
+
+        // Dual-ring focus indicator tokens (WCAG 2.1 SC 2.4.7 / SC 1.4.11 >= 3:1)
+        focus: {
+            outer: { light: baseColors.focusOuterLight, dark: baseColors.focusOuterDark },
+            inner: { light: baseColors.focusInnerLight, dark: baseColors.focusInnerDark }
         },
 
         // MUI theme palette colors - referenced from base
@@ -185,7 +247,7 @@ export const tokens = {
             }
         },
 
-        // Semantic status colors - referenced from base
+        // Semantic status colors - referenced from base (light-safe AA defaults)
         semantic: {
             success: baseColors.success,
             error: baseColors.error,

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { z } from 'zod/v3'
 
 // material-ui
-import { Alert, Box, Button, Chip, Divider, Icon, List, ListItemText, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, Chip, Divider, Icon, List, ListItemText, Stack, Typography, useTheme } from '@mui/material'
 
 // project imports
 import { StyledButton } from '@/ui-component/button/StyledButton'
@@ -48,18 +48,29 @@ const OrgSetupSchema = z
     })
 
 const OrganizationSetupPage = () => {
+    const theme = useTheme()
     useNotifier()
     const { isEnterpriseLicensed, isOpenSource } = useConfig()
 
+    const orgId = useId()
+    const usernameId = useId()
+    const usernameHelpId = useId()
+    const emailId = useId()
+    const emailHelpId = useId()
+    const passwordId = useId()
+    const passwordHelpId = useId()
+    const confirmPasswordId = useId()
+    const confirmPasswordHelpId = useId()
+
     const orgNameInput = {
-        label: 'Organization',
+        label: 'Organization Name',
         name: 'organization',
         type: 'text',
         placeholder: 'Acme'
     }
 
     const usernameInput = {
-        label: 'Username',
+        label: 'Administrator Name',
         name: 'username',
         type: 'text',
         placeholder: 'John Doe'
@@ -69,18 +80,20 @@ const OrganizationSetupPage = () => {
         label: 'Password',
         name: 'password',
         type: 'password',
-        placeholder: '********'
+        placeholder: '********',
+        enablePasswordToggle: true
     }
 
     const confirmPasswordInput = {
         label: 'Confirm Password',
         name: 'confirmPassword',
         type: 'password',
-        placeholder: '********'
+        placeholder: '********',
+        enablePasswordToggle: true
     }
 
     const emailInput = {
-        label: 'EMail',
+        label: 'Administrator Email',
         name: 'email',
         type: 'email',
         placeholder: 'user@company.com'
@@ -116,7 +129,6 @@ const OrganizationSetupPage = () => {
             setLoading(true)
             setAuthError('')
 
-            // Proceed with registration after successful authentication
             const body = {
                 user: {
                     name: username,
@@ -131,7 +143,6 @@ const OrganizationSetupPage = () => {
             }
             await registerAccountApi.request(body)
         } else {
-            // Handle validation errors
             const errorMessages = result.error.errors.map((error) => error.message)
             setAuthError(errorMessages.join(', '))
         }
@@ -140,9 +151,9 @@ const OrganizationSetupPage = () => {
     useEffect(() => {
         if (registerAccountApi.error) {
             const errMessage =
-                typeof registerAccountApi.error.response.data === 'object'
+                typeof registerAccountApi.error.response?.data === 'object'
                     ? registerAccountApi.error.response.data.message
-                    : registerAccountApi.error.response.data
+                    : registerAccountApi.error.response?.data
             let finalErrMessage = ''
             if (isEnterpriseLicensed) {
                 finalErrMessage = `Error in registering organization. Please contact your administrator. (${errMessage})`
@@ -193,7 +204,6 @@ const OrganizationSetupPage = () => {
             store.dispatch(loginSuccess(loginApi.data))
             localStorage.setItem('username', loginApi.data.name)
             navigate(location.state?.path || '/')
-            //navigate(0)
         }
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -213,12 +223,12 @@ const OrganizationSetupPage = () => {
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    padding: '24px'
+                    padding: { xs: '12px', sm: '24px' }
                 }}
             >
-                <Stack flexDirection='column' sx={{ width: '480px', gap: 3 }}>
+                <Stack flexDirection='column' sx={{ width: '100%', maxWidth: '480px', gap: 3 }}>
                     {authError && (
-                        <Alert icon={<IconExclamationCircle />} variant='filled' severity='error'>
+                        <Alert role='alert' icon={<IconExclamationCircle aria-hidden='true' />} variant='filled' severity='error'>
                             {authError.split(', ').length > 0 ? (
                                 <List dense sx={{ py: 0 }}>
                                     {authError.split(', ').map((error, index) => (
@@ -231,7 +241,7 @@ const OrganizationSetupPage = () => {
                         </Alert>
                     )}
                     {successMsg && (
-                        <Alert icon={<IconCircleCheck />} variant='filled' severity='success'>
+                        <Alert role='status' icon={<IconCircleCheck aria-hidden='true' />} variant='filled' severity='success'>
                             {successMsg}
                         </Alert>
                     )}
@@ -243,19 +253,25 @@ const OrganizationSetupPage = () => {
                             Account setup does not make any external connections, your data stays securely on your locally hosted server.
                         </Typography>
                     )}
-                    <form onSubmit={register}>
+                    <form onSubmit={register} noValidate>
                         <Stack sx={{ width: '100%', flexDirection: 'column', alignItems: 'left', justifyContent: 'center', gap: 2 }}>
                             {isEnterpriseLicensed && (
                                 <>
                                     <Box>
                                         <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                            <Typography>
-                                                Organization Name:<span style={{ color: 'red' }}>&nbsp;*</span>
+                                            <Typography component='label' htmlFor={orgId}>
+                                                Organization Name
+                                                <span style={{ color: theme.palette.error.main }} aria-hidden='true'>
+                                                    &nbsp;*
+                                                </span>
                                             </Typography>
                                             <div style={{ flexGrow: 1 }}></div>
                                         </div>
                                         <Input
+                                            id={orgId}
                                             inputParam={orgNameInput}
+                                            autoComplete='organization'
+                                            required
                                             placeholder='Organization Name'
                                             onChange={(newValue) => setOrgName(newValue)}
                                             value={orgName}
@@ -271,49 +287,74 @@ const OrganizationSetupPage = () => {
                             )}
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Administrator Name<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={usernameId}>
+                                        Administrator Name
+                                        <span style={{ color: theme.palette.error.main }} aria-hidden='true'>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={usernameId}
                                     inputParam={usernameInput}
+                                    autoComplete='name'
+                                    required
+                                    ariaDescribedBy={usernameHelpId}
                                     placeholder='Display Name'
                                     onChange={(newValue) => setUsername(newValue)}
                                     value={username}
                                     showDialog={false}
                                 />
-                                <Typography variant='caption'>
+                                <Typography id={usernameHelpId} variant='caption'>
                                     <i>Is used for display purposes only.</i>
                                 </Typography>
                             </Box>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Administrator Email<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={emailId}>
+                                        Administrator Email
+                                        <span style={{ color: theme.palette.error.main }} aria-hidden='true'>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={emailId}
                                     inputParam={emailInput}
+                                    autoComplete='email'
+                                    required
+                                    ariaDescribedBy={emailHelpId}
                                     onChange={(newValue) => setEmail(newValue)}
                                     type='email'
                                     value={email}
                                     showDialog={false}
                                 />
-                                <Typography variant='caption'>
+                                <Typography id={emailHelpId} variant='caption'>
                                     <i>Kindly use a valid email address. Will be used as login id.</i>
                                 </Typography>
                             </Box>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Password<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={passwordId}>
+                                        Password
+                                        <span style={{ color: theme.palette.error.main }} aria-hidden='true'>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
-                                <Input inputParam={passwordInput} onChange={(newValue) => setPassword(newValue)} value={password} />
-                                <Typography variant='caption'>
+                                <Input
+                                    id={passwordId}
+                                    inputParam={passwordInput}
+                                    autoComplete='new-password'
+                                    required
+                                    ariaDescribedBy={passwordHelpId}
+                                    onChange={(newValue) => setPassword(newValue)}
+                                    value={password}
+                                />
+                                <Typography id={passwordHelpId} variant='caption'>
                                     <i>
                                         Password must be at least 8 characters long and contain at least one lowercase letter, one uppercase
                                         letter, one digit, and one special character.
@@ -322,17 +363,24 @@ const OrganizationSetupPage = () => {
                             </Box>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Confirm Password<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={confirmPasswordId}>
+                                        Confirm Password
+                                        <span style={{ color: theme.palette.error.main }} aria-hidden='true'>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={confirmPasswordId}
                                     inputParam={confirmPasswordInput}
+                                    autoComplete='new-password'
+                                    required
+                                    ariaDescribedBy={confirmPasswordHelpId}
                                     onChange={(newValue) => setConfirmPassword(newValue)}
                                     value={confirmPassword}
                                 />
-                                <Typography variant='caption'>
+                                <Typography id={confirmPasswordHelpId} variant='caption'>
                                     <i>Reconfirm your password. Must match the password typed above.</i>
                                 </Typography>
                             </Box>
@@ -343,7 +391,6 @@ const OrganizationSetupPage = () => {
                             {configuredSsoProviders &&
                                 configuredSsoProviders.map(
                                     (ssoProvider) =>
-                                        //https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-branding-in-apps
                                         ssoProvider === 'azure' && (
                                             <Button
                                                 key={ssoProvider}
@@ -351,8 +398,8 @@ const OrganizationSetupPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={AzureSSOLoginIcon} alt={'MicrosoftSSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={AzureSSOLoginIcon} alt='' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >
@@ -370,8 +417,8 @@ const OrganizationSetupPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={GoogleSSOLoginIcon} alt={'GoogleSSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={GoogleSSOLoginIcon} alt='' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >
@@ -389,8 +436,8 @@ const OrganizationSetupPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={Auth0SSOLoginIcon} alt={'Auth0SSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={Auth0SSOLoginIcon} alt='' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >

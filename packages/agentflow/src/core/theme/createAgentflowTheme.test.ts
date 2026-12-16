@@ -84,8 +84,11 @@ describe('createAgentflowTheme', () => {
         const lightTheme = createAgentflowTheme(false)
         const darkTheme = createAgentflowTheme(true)
 
-        it('should have same primary color in both modes', () => {
-            expect(lightTheme.palette.primary.main).toBe(darkTheme.palette.primary.main)
+        it('should use mode-split WCAG AA primary colors in light and dark modes', () => {
+            expect(lightTheme.palette.primary.main).toBe(tokens.colors.semanticByMode.primary.light)
+            expect(darkTheme.palette.primary.main).toBe(tokens.colors.semanticByMode.primary.dark)
+            expect(lightTheme.palette.primary.contrastText).toBe(tokens.colors.semanticByMode.primary.contrastLight)
+            expect(darkTheme.palette.primary.contrastText).toBe(tokens.colors.semanticByMode.primary.contrastDark)
         })
 
         it('should have same spacing scale in both modes', () => {
