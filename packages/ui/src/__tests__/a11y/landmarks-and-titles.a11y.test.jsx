@@ -147,4 +147,36 @@ describe('BR-01: Landmarks, SkipNavLink, and sanitized document titles', () => {
         )
         expect(document.title).toBe('SQL Assistant — Agentflow Canvas — Flowise')
     })
+
+    test('stale async entityName from an earlier navigation generation never overwrites the active route title', async () => {
+        const routeARender = render(
+            <MemoryRouter initialEntries={['/canvas/flow-a']}>
+                <ThemeProvider theme={themes({ isDarkMode: false })}>
+                    <TitleHarness routeTitle='Chatflow Canvas' entityName={undefined} />
+                </ThemeProvider>
+            </MemoryRouter>
+        )
+        expect(document.title).toBe('Chatflow Canvas — Flowise')
+
+        // Simulate navigating to /credentials (advances activeNavigationGeneration)
+        render(
+            <MemoryRouter initialEntries={['/credentials']}>
+                <RouteTitleHarness />
+            </MemoryRouter>
+        )
+        expect(document.title).toBe('Credentials — Flowise')
+
+        // Late async entity resolution arrives for Route A from the stale generation
+        routeARender.rerender(
+            <MemoryRouter initialEntries={['/canvas/flow-a']}>
+                <ThemeProvider theme={themes({ isDarkMode: false })}>
+                    <TitleHarness routeTitle='Chatflow Canvas' entityName='Late Stale Flow' />
+                </ThemeProvider>
+            </MemoryRouter>
+        )
+
+        await waitFor(() => {
+            expect(document.title).toBe('Credentials — Flowise')
+        })
+    })
 })
