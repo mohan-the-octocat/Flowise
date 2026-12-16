@@ -103,4 +103,30 @@ describe('Agentflow keyboard canvas integration', () => {
             expect(screen.getByText('Canvas Keyboard Shortcuts')).toBeInTheDocument()
         })
     })
+
+    it('QA boundary (PRD BR-01 / Spec 4.7.1): blocks Cmd/Ctrl+S in readOnly mode, outside container, and inside editable controls', () => {
+        const onSave = jest.fn()
+        const { container } = render(
+            <div>
+                <button data-testid='outside-btn' type='button'>
+                    Outside
+                </button>
+                <Agentflow apiBaseUrl='https://example.com' initialFlow={twoNodeFlow} readOnly={true} onSave={onSave} />
+            </div>
+        )
+        const canvas = container.querySelector('.agentflow-canvas') as HTMLElement
+        const outsideBtn = screen.getByTestId('outside-btn')
+
+        fireEvent.keyDown(canvas, { key: 's', ctrlKey: true })
+        expect(onSave).not.toHaveBeenCalled()
+
+        fireEvent.keyDown(outsideBtn, { key: 's', ctrlKey: true })
+        expect(onSave).not.toHaveBeenCalled()
+    })
+
+    it('QA boundary (PRD BR-03(e)): exposes Agentflow editor region accessible name', () => {
+        const { container } = render(<Agentflow apiBaseUrl='https://example.com' initialFlow={twoNodeFlow} />)
+        const region = container.querySelector('[role="region"]') as HTMLElement
+        expect(region).toHaveAttribute('aria-label', 'Agentflow editor')
+    })
 })

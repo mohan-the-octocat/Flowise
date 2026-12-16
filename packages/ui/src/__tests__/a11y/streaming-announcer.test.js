@@ -88,4 +88,28 @@ describe('BR-08: Accessible SSE streaming announcer (dedup, 15s heartbeat, 800-c
         expect(alerts[1]).toMatch(/stopped/i)
         announcer.destroy()
     })
+
+    test('QA boundary (PRD BR-12): sanitizeCompletionSummary strips HTML tags and Unicode BiDi controls', () => {
+        const dirty = '<b>Hello</b>\u202E <script>alert(1)</script>world\u2066!'
+        const cleaned = sanitizeCompletionSummary(dirty)
+        expect(cleaned).not.toContain('<b>')
+        expect(cleaned).not.toContain('<script>')
+        expect(cleaned).not.toContain('\u202E')
+        expect(cleaned).not.toContain('\u2066')
+        expect(cleaned).toBe('Hello world!')
+    })
+
+    test('QA boundary (PRD BR-12): errorStream strips ASCII control and Unicode BiDi characters', () => {
+        const alerts = []
+        const announcer = createStreamingAnnouncer({
+            onPolite: jest.fn(),
+            onAlert: (msg) => alerts.push(msg)
+        })
+
+        announcer.startStream('turn-bidi-err')
+        announcer.errorStream('Bad\x07 \u202Etoken')
+        expect(alerts[0]).not.toContain('\x07')
+        expect(alerts[0]).not.toContain('\u202E')
+        announcer.destroy()
+    })
 })
