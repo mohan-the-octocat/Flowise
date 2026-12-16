@@ -1,0 +1,61 @@
+{
+    "summary": "Authored the WCAG 2.1 Level AA Functional Specification (docs/narada/issue-1/02C-FUNCTIONAL-SPEC.md) with BR-01..BR-14 traceability, embedded Mermaid component topology and sequence diagrams, pre-verified mode-split light/dark hex contrast tables, fail-closed keyboard canvas authoring state machine, DOMPurify/WebVTT/title sanitization contracts, SSE live-region throttling, and Cypress-Axe idempotent auth bootstrap; and authored the worktree-ready Implementation Plan (docs/narada/issue-1/02D-IMPLEMENTATION-PLAN.md) with 2 strictly disjoint parallel workstreams (wcag-aa-ui-agentflow-e2e and vpat-24-conformance-report) respecting all frozen paths and lockfile ownership constraints.",
+    "spec_path": "docs/narada/issue-1/02C-FUNCTIONAL-SPEC.md",
+    "plan_path": "docs/narada/issue-1/02D-IMPLEMENTATION-PLAN.md",
+    "workstreams": [
+        {
+            "slug": "wcag-aa-ui-agentflow-e2e",
+            "title": "WCAG 2.1 AA Remediation, Keyboard Canvas, Unit/Contrast Suites & Cypress-Axe E2E Gate",
+            "description": "Implement WCAG 2.1 Level AA compliance across @flowiseai/agentflow, @flowiseai/observe (shared token parity), and flowise-ui (BR-01..BR-12), including mode-split light/dark palettes, zero jsx-a11y suppressions, landmarks/skip-links/sanitized route titles, accessible forms/dialogs/DOMPurify tooltips, dual-ring focus-visible & prefers-reduced-motion, fail-closed keyboard canvas authoring (Delete-only + Undo, arrow-nudge debounce, Connect dialog), sanitized WebVTT audio tracks, SSE live-region throttling, dual-project Jest + jest-axe + mathematical contrast suites, and the real-browser cypress-axe (axe-core@4.11.2) E2E gate in packages/server/cypress with idempotent auth bootstrap and governed waivers (BR-13).",
+            "target_files": [
+                ".gitignore",
+                "package.json",
+                "pnpm-lock.yaml",
+                "packages/agentflow/package.json",
+                "packages/agentflow/.eslintrc.js",
+                "packages/agentflow/jest.config.js",
+                "packages/agentflow/src/**",
+                "packages/agentflow/examples/**",
+                "packages/observe/src/core/theme/tokens.ts",
+                "packages/ui/package.json",
+                "packages/ui/jest.config.js",
+                "packages/ui/public/index.html",
+                "packages/ui/src/**",
+                "packages/server/package.json",
+                "packages/server/cypress.config.ts",
+                "packages/server/cypress/**"
+            ],
+            "test_commands": [
+                "PUPPETEER_SKIP_DOWNLOAD=true pnpm install",
+                "pnpm --filter @flowiseai/agentflow lint",
+                "pnpm --filter @flowiseai/agentflow test:coverage",
+                "pnpm --filter @flowiseai/agentflow build",
+                "pnpm --filter @flowiseai/observe lint",
+                "pnpm --filter @flowiseai/observe test",
+                "pnpm --filter @flowiseai/observe build",
+                "pnpm --filter flowise-ui test:coverage",
+                "pnpm --filter flowise-ui build",
+                "CI=true pnpm lint",
+                "pnpm cypress install && pnpm --filter flowise build && pnpm test:a11y:e2e"
+            ]
+        },
+        {
+            "slug": "vpat-24-conformance-report",
+            "title": "ITI VPAT 2.4 (WCAG 2.1 Edition) Accessibility Conformance Report & Exception Register",
+            "description": "Author the complete 50-criteria ITI VPAT 2.4 (WCAG 2.1 Edition) Accessibility Conformance Report (BR-14) at docs/accessibility/WCAG-2.1-AA-VPAT.md covering all 30 Level A and 20 Level AA criteria, explicitly separated voluntary enhancement disclosures (WCAG 2.2 SC 2.5.7 / 2.4.11 and WCAG 2.1 AAA SC 2.3.3), scoped exceptions (SC 1.4.10 2D canvas and SC 1.2.2 uncaptioned user audio), the keyboard canvas authoring reference, and dual-control Gate #1/#2/#3 sign-off metadata without mutating pnpm-lock.yaml.",
+            "target_files": ["docs/accessibility/WCAG-2.1-AA-VPAT.md"],
+            "test_commands": [
+                "PUPPETEER_SKIP_DOWNLOAD=true pnpm install --frozen-lockfile",
+                "npx prettier --check docs/accessibility/WCAG-2.1-AA-VPAT.md",
+                "CI=true npx eslint docs/accessibility/WCAG-2.1-AA-VPAT.md"
+            ]
+        }
+    ],
+    "frozen_paths": [
+        "extensions/**",
+        "apps/* (except apps/oss-app/**)",
+        "packages/server/src/enterprise/**",
+        ".github/workflows/**",
+        ".husky/**"
+    ]
+}
