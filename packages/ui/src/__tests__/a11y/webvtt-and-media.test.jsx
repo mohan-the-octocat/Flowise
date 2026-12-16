@@ -29,6 +29,8 @@ describe('BR-11: Sanitized WebVTT builder and AccessibleAudioPlayer', () => {
         expect(vtt).toMatch(/^WEBVTT\n\n00:00:00\.000 --> 99:59:59\.999\n/)
         const cueBody = vtt.split('\n\n')[1].split('\n').slice(1).join('\n')
         expect(cueBody).not.toContain('-->')
+        expect(cueBody).not.toContain('--&gt;')
+        expect(cueBody).toContain('00:00:01.000 -&gt; 00:00:02.000')
         expect(cueBody).not.toContain('<b>')
         expect(cueBody).toContain('&lt;b&gt;Injected&lt;/b&gt;')
         expect(cueBody).toContain('&amp;')

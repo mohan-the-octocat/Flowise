@@ -39,6 +39,7 @@ import useApi from '@/hooks/useApi'
 import useConfirm from '@/hooks/useConfirm'
 import { useAuth } from '@/hooks/useAuth'
 import useCanvasKeyboardAuthoring from '@/hooks/useCanvasKeyboardAuthoring'
+import useDocumentTitle from '@/hooks/useDocumentTitle'
 
 // icons
 import { IconX, IconRefreshAlert, IconMagnetFilled, IconMagnetOff, IconArtboard, IconArtboardOff, IconKeyboard } from '@tabler/icons-react'
@@ -111,6 +112,8 @@ const Canvas = () => {
     const [chatflowName, setChatflowName] = useState('')
     const [flowData, setFlowData] = useState('')
 
+    useDocumentTitle(isAgentCanvas ? 'Agentflow Canvas' : 'Chatflow Canvas', chatflow?.name || chatflowName)
+
     // ==============================|| Chatflow API ||============================== //
 
     const getNodesApi = useApi(nodesApi.getAllNodes)
@@ -121,52 +124,59 @@ const Canvas = () => {
 
     // ==============================|| Events & Actions ||============================== //
 
-    const onConnect = (params) => {
-        const newEdge = {
-            ...params,
-            type: 'buttonedge',
-            id: `${params.source}-${params.sourceHandle}-${params.target}-${params.targetHandle}`
-        }
+    const setDirty = useCallback(() => {
+        dispatch({ type: SET_DIRTY })
+    }, [dispatch])
 
-        const targetNodeId = params.targetHandle.split('-')[0]
-        const sourceNodeId = params.sourceHandle.split('-')[0]
-        const targetInput = params.targetHandle.split('-')[2]
+    const onConnect = useCallback(
+        (params) => {
+            const newEdge = {
+                ...params,
+                type: 'buttonedge',
+                id: `${params.source}-${params.sourceHandle}-${params.target}-${params.targetHandle}`
+            }
 
-        setNodes((nds) =>
-            nds.map((node) => {
-                if (node.id === targetNodeId) {
-                    setTimeout(() => setDirty(), 0)
-                    let value
-                    const inputAnchor = node.data.inputAnchors.find((ancr) => ancr.name === targetInput)
-                    const inputParam = node.data.inputParams.find((param) => param.name === targetInput)
+            const targetNodeId = params.targetHandle.split('-')[0]
+            const sourceNodeId = params.sourceHandle.split('-')[0]
+            const targetInput = params.targetHandle.split('-')[2]
 
-                    if (inputAnchor && inputAnchor.list) {
-                        const newValues = node.data.inputs[targetInput] || []
-                        if (targetInput === 'tools') {
-                            rearrangeToolsOrdering(newValues, sourceNodeId)
+            setNodes((nds) =>
+                nds.map((node) => {
+                    if (node.id === targetNodeId) {
+                        setTimeout(() => setDirty(), 0)
+                        let value
+                        const inputAnchor = node.data.inputAnchors.find((ancr) => ancr.name === targetInput)
+                        const inputParam = node.data.inputParams.find((param) => param.name === targetInput)
+
+                        if (inputAnchor && inputAnchor.list) {
+                            const newValues = node.data.inputs[targetInput] || []
+                            if (targetInput === 'tools') {
+                                rearrangeToolsOrdering(newValues, sourceNodeId)
+                            } else {
+                                newValues.push(`{{${sourceNodeId}.data.instance}}`)
+                            }
+                            value = newValues
+                        } else if (inputParam && inputParam.acceptVariable) {
+                            value = node.data.inputs[targetInput] || ''
                         } else {
-                            newValues.push(`{{${sourceNodeId}.data.instance}}`)
+                            value = `{{${sourceNodeId}.data.instance}}`
                         }
-                        value = newValues
-                    } else if (inputParam && inputParam.acceptVariable) {
-                        value = node.data.inputs[targetInput] || ''
-                    } else {
-                        value = `{{${sourceNodeId}.data.instance}}`
-                    }
-                    node.data = {
-                        ...node.data,
-                        inputs: {
-                            ...node.data.inputs,
-                            [targetInput]: value
+                        node.data = {
+                            ...node.data,
+                            inputs: {
+                                ...node.data.inputs,
+                                [targetInput]: value
+                            }
                         }
                     }
-                }
-                return node
-            })
-        )
+                    return node
+                })
+            )
 
-        setEdges((eds) => addEdge(newEdge, eds))
-    }
+            setEdges((eds) => addEdge(newEdge, eds))
+        },
+        [setNodes, setEdges, setDirty]
+    )
 
     const handleLoadFlow = (file) => {
         try {
@@ -381,10 +391,6 @@ const Canvas = () => {
                 )
             }
         })
-    }
-
-    const setDirty = () => {
-        dispatch({ type: SET_DIRTY })
     }
 
     const checkIfUpsertAvailable = (nodes, edges) => {
@@ -637,7 +643,7 @@ const Canvas = () => {
                 wrapper?.focus()
             })
         },
-        [canEditCanvas, reactFlowInstance, nodes, setNodes, announcePolite]
+        [canEditCanvas, reactFlowInstance, nodes, setNodes, setDirty, announcePolite]
     )
 
     const handleKeyboardConnect = useCallback(
@@ -652,7 +658,7 @@ const Canvas = () => {
                 wrapper?.focus()
             })
         },
-        [connectSourceNode, announcePolite]
+        [onConnect, connectSourceNode, announcePolite]
     )
 
     return (

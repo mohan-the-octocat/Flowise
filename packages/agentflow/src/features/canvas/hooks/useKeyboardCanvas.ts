@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { FlowDataCallback, FlowEdge, FlowNode } from '@/core/types'
-import { canExecuteCanvasKeyboardMutation, computeArrowNudgeDelta, computeStaggeredPosition, isEditableOrOverlayTarget } from '@/core/utils'
+import {
+    canExecuteCanvasKeyboardMutation,
+    computeArrowNudgeDelta,
+    computeStaggeredPosition,
+    hasOpenModalDialog,
+    isEditableOrOverlayTarget
+} from '@/core/utils'
 import { useAgentflowContext } from '@/infrastructure/store'
 
 const UNDO_TIMEOUT_MS = 8000
@@ -204,7 +210,12 @@ export function useKeyboardCanvas({
         (event: KeyboardEvent | React.KeyboardEvent<HTMLDivElement>) => {
             // Undo shortcut (Ctrl+Z / Cmd+Z) when delete undo snapshot is active
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey) {
-                if (!readOnly && undoState && !isEditableOrOverlayTarget(event.target)) {
+                if (
+                    !readOnly &&
+                    undoState &&
+                    !isEditableOrOverlayTarget(event.target) &&
+                    !hasOpenModalDialog(containerRef.current?.ownerDocument)
+                ) {
                     event.preventDefault()
                     handleUndoDelete()
                 }
@@ -212,7 +223,7 @@ export function useKeyboardCanvas({
             }
 
             // Toggle keyboard shortcuts popover with '?'
-            if (event.key === '?' && !isEditableOrOverlayTarget(event.target)) {
+            if (event.key === '?' && !isEditableOrOverlayTarget(event.target) && !hasOpenModalDialog(containerRef.current?.ownerDocument)) {
                 event.preventDefault()
                 toggleShortcuts()
                 return

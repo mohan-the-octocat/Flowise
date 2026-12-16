@@ -16,6 +16,7 @@ import MarketplaceCanvasHeader from './MarketplaceCanvasHeader'
 import StickyNote from '../canvas/StickyNote'
 import CanvasShortcutsPopover from '@/ui-component/dialog/CanvasShortcutsPopover'
 import useCanvasKeyboardAuthoring from '@/hooks/useCanvasKeyboardAuthoring'
+import useDocumentTitle from '@/hooks/useDocumentTitle'
 
 // icons
 import { IconMagnetFilled, IconMagnetOff, IconArtboard, IconArtboardOff, IconKeyboard } from '@tabler/icons-react'
@@ -32,6 +33,8 @@ const MarketplaceCanvas = () => {
 
     const { state } = useLocation()
     const { flowData, name } = state
+
+    useDocumentTitle('Marketplace Template', name)
 
     // ==============================|| ReactFlow ||============================== //
 

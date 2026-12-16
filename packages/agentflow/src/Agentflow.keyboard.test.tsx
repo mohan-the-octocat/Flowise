@@ -44,7 +44,7 @@ describe('Agentflow keyboard canvas integration', () => {
 
         const canvas = container.querySelector('.agentflow-canvas') as HTMLElement
         expect(canvas).toHaveAttribute('role', 'region')
-        expect(canvas).toHaveAttribute('aria-label', 'Agentflow canvas')
+        expect(canvas).toHaveAttribute('aria-label', 'Agentflow editor')
 
         // Backspace is a strict no-op
         fireEvent.keyDown(canvas, { key: 'Backspace' })
@@ -71,6 +71,9 @@ describe('Agentflow keyboard canvas integration', () => {
             expect(screen.getByText('Connect Start')).toBeInTheDocument()
         })
         fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+        })
 
         // Delete removes selected node and shows Undo button
         fireEvent.keyDown(canvas, { key: 'Delete' })
@@ -122,6 +125,47 @@ describe('Agentflow keyboard canvas integration', () => {
 
         fireEvent.keyDown(outsideBtn, { key: 's', ctrlKey: true })
         expect(onSave).not.toHaveBeenCalled()
+    })
+
+    it('blocks Cmd/Ctrl+S on editable canvas when focus is outside, in editable input, or when modal dialog is open', () => {
+        const onSave = jest.fn()
+        const { container } = render(
+            <div>
+                <button data-testid='outside-btn' type='button'>
+                    Outside
+                </button>
+                <Agentflow apiBaseUrl='https://example.com' initialFlow={twoNodeFlow} onSave={onSave} />
+            </div>
+        )
+        const canvas = container.querySelector('.agentflow-canvas') as HTMLElement
+        const outsideBtn = screen.getByTestId('outside-btn')
+
+        // Outside container must not trigger save
+        fireEvent.keyDown(outsideBtn, { key: 's', ctrlKey: true })
+        expect(onSave).not.toHaveBeenCalled()
+
+        // Editable field inside container must not trigger save
+        const input = document.createElement('input')
+        canvas.appendChild(input)
+        fireEvent.keyDown(input, { key: 's', ctrlKey: true })
+        expect(onSave).not.toHaveBeenCalled()
+        input.remove()
+
+        // Open portal dialog must block save
+        const dialog = document.createElement('div')
+        dialog.setAttribute('role', 'dialog')
+        document.body.appendChild(dialog)
+        fireEvent.keyDown(canvas, { key: 's', ctrlKey: true })
+        expect(onSave).not.toHaveBeenCalled()
+        dialog.remove()
+
+        // Repeat keydown must not trigger save
+        fireEvent.keyDown(canvas, { key: 's', ctrlKey: true, repeat: true })
+        expect(onSave).not.toHaveBeenCalled()
+
+        // Direct canvas Ctrl+S when editable triggers save
+        fireEvent.keyDown(canvas, { key: 's', ctrlKey: true })
+        expect(onSave).toHaveBeenCalledTimes(1)
     })
 
     it('QA boundary (PRD BR-03(e)): exposes Agentflow editor region accessible name', () => {

@@ -1,7 +1,9 @@
 import {
     canExecuteCanvasKeyboardMutation,
+    canExecuteCanvasSaveShortcut,
     computeArrowNudgeDelta,
     computeStaggeredPosition,
+    hasOpenModalDialog,
     isEditableOrOverlayTarget
 } from './keyboardCanvas'
 
@@ -197,6 +199,167 @@ describe('keyboardCanvas utilities', () => {
         it('returns null for non-arrow keys', () => {
             expect(computeArrowNudgeDelta('Enter')).toBeNull()
             expect(computeArrowNudgeDelta('Delete')).toBeNull()
+        })
+    })
+
+    describe('hasOpenModalDialog', () => {
+        afterEach(() => {
+            document.body.innerHTML = ''
+        })
+
+        it('returns false when no dialogs exist and true when a visible dialog or alertdialog exists', () => {
+            expect(hasOpenModalDialog()).toBe(false)
+
+            const dialog = document.createElement('div')
+            dialog.setAttribute('role', 'dialog')
+            document.body.appendChild(dialog)
+            expect(hasOpenModalDialog()).toBe(true)
+
+            dialog.remove()
+            const alertDialog = document.createElement('div')
+            alertDialog.setAttribute('role', 'alertdialog')
+            document.body.appendChild(alertDialog)
+            expect(hasOpenModalDialog()).toBe(true)
+        })
+
+        it('ignores hidden, aria-hidden, and .MuiModal-hidden dialogs', () => {
+            const hiddenDialog = document.createElement('div')
+            hiddenDialog.setAttribute('role', 'dialog')
+            hiddenDialog.setAttribute('hidden', '')
+            document.body.appendChild(hiddenDialog)
+            expect(hasOpenModalDialog()).toBe(false)
+
+            const ariaHiddenDialog = document.createElement('div')
+            ariaHiddenDialog.setAttribute('role', 'dialog')
+            ariaHiddenDialog.setAttribute('aria-hidden', 'true')
+            document.body.appendChild(ariaHiddenDialog)
+            expect(hasOpenModalDialog()).toBe(false)
+
+            const modalRoot = document.createElement('div')
+            modalRoot.className = 'MuiModal-hidden'
+            const nestedDialog = document.createElement('div')
+            nestedDialog.setAttribute('role', 'dialog')
+            modalRoot.appendChild(nestedDialog)
+            document.body.appendChild(modalRoot)
+            expect(hasOpenModalDialog()).toBe(false)
+        })
+    })
+
+    describe('canExecuteCanvasSaveShortcut', () => {
+        let container: HTMLDivElement
+        let canvasEl: HTMLDivElement
+
+        beforeEach(() => {
+            document.body.innerHTML = ''
+            container = document.createElement('div')
+            container.className = 'agentflow-container'
+            canvasEl = document.createElement('div')
+            canvasEl.tabIndex = 0
+            container.appendChild(canvasEl)
+            document.body.appendChild(container)
+        })
+
+        afterEach(() => {
+            document.body.innerHTML = ''
+        })
+
+        it('allows Cmd/Ctrl+S inside container and on document for single instance', () => {
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    readOnly: false,
+                    container,
+                    event: { ctrlKey: true, metaKey: false, key: 's', repeat: false, target: canvasEl }
+                })
+            ).toBe(true)
+
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    readOnly: false,
+                    container,
+                    event: { ctrlKey: false, metaKey: true, key: 'S', repeat: false, target: document }
+                })
+            ).toBe(true)
+        })
+
+        it('blocks readOnly, non-save keys, repeat, missing container, open modal, editable target, and external focus', () => {
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    readOnly: true,
+                    container,
+                    event: { ctrlKey: true, metaKey: false, key: 's', repeat: false, target: canvasEl }
+                })
+            ).toBe(false)
+
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    container: null,
+                    event: { ctrlKey: true, metaKey: false, key: 's', repeat: false, target: canvasEl }
+                })
+            ).toBe(false)
+
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    container,
+                    event: { ctrlKey: false, metaKey: false, key: 's', repeat: false, target: canvasEl }
+                })
+            ).toBe(false)
+
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    container,
+                    event: { ctrlKey: true, metaKey: false, key: 's', repeat: true, target: canvasEl }
+                })
+            ).toBe(false)
+
+            const outsideBtn = document.createElement('button')
+            document.body.appendChild(outsideBtn)
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    container,
+                    event: { ctrlKey: true, metaKey: false, key: 's', repeat: false, target: outsideBtn }
+                })
+            ).toBe(false)
+
+            outsideBtn.focus()
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    container,
+                    event: { ctrlKey: true, metaKey: false, key: 's', repeat: false, target: document }
+                })
+            ).toBe(false)
+            outsideBtn.blur()
+
+            const input = document.createElement('input')
+            container.appendChild(input)
+            input.focus()
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    container,
+                    event: { ctrlKey: true, metaKey: false, key: 's', repeat: false, target: document }
+                })
+            ).toBe(false)
+            input.blur()
+
+            const secondContainer = document.createElement('div')
+            secondContainer.className = 'agentflow-container'
+            document.body.appendChild(secondContainer)
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    container,
+                    event: { ctrlKey: true, metaKey: false, key: 's', repeat: false, target: document }
+                })
+            ).toBe(false)
+            secondContainer.remove()
+
+            const dialog = document.createElement('div')
+            dialog.setAttribute('role', 'dialog')
+            document.body.appendChild(dialog)
+            expect(
+                canExecuteCanvasSaveShortcut({
+                    container,
+                    event: { ctrlKey: true, metaKey: false, key: 's', repeat: false, target: canvasEl }
+                })
+            ).toBe(false)
         })
     })
 })

@@ -315,5 +315,22 @@ describe('useKeyboardCanvas', () => {
         expect(setLocalNodes).not.toHaveBeenCalled()
         expect(onOpenEditNode).not.toHaveBeenCalled()
         expect(result.current.shortcutsOpen).toBe(false)
+
+        // Portal dialog outside container must also suppress canvas shortcuts
+        const portalDialog = document.createElement('div')
+        portalDialog.setAttribute('role', 'dialog')
+        document.body.appendChild(portalDialog)
+        try {
+            act(() => {
+                fireEvent.keyDown(nodeTarget, { key: 'Delete' })
+                fireEvent.keyDown(nodeTarget, { key: 'Enter' })
+                fireEvent.keyDown(nodeTarget, { key: '?' })
+            })
+            expect(setLocalNodes).not.toHaveBeenCalled()
+            expect(onOpenEditNode).not.toHaveBeenCalled()
+            expect(result.current.shortcutsOpen).toBe(false)
+        } finally {
+            portalDialog.remove()
+        }
     })
 })

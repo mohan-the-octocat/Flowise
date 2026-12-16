@@ -52,6 +52,7 @@ export function resolveRouteTitle(pathname) {
 // Monotonic navigation generation counter shared across hooks so late async entity loads
 // never overwrite document.title after the user has navigated to a different route.
 let activeNavigationGeneration = 0
+let lastEntityTitleGeneration = -1
 
 export function getNavigationGeneration() {
     return activeNavigationGeneration
@@ -62,12 +63,28 @@ export function getNavigationGeneration() {
  */
 export function useRouteDocumentTitle() {
     const { pathname } = useLocation()
+    const prevPathnameRef = useRef(null)
+
+    // Advance generation synchronously on pathname change so child useDocumentTitle hooks
+    // rendered in the same commit capture the new generation token.
+    if (prevPathnameRef.current !== pathname) {
+        activeNavigationGeneration += 1
+        prevPathnameRef.current = pathname
+    }
+
+    const generation = activeNavigationGeneration
 
     useEffect(() => {
-        activeNavigationGeneration += 1
+        if (generation !== activeNavigationGeneration) {
+            return
+        }
+        // Preserve dynamic entity title if a child view already set it for this navigation generation.
+        if (lastEntityTitleGeneration === generation) {
+            return
+        }
         const pageTitle = resolveRouteTitle(pathname)
         document.title = formatDocumentTitle(pageTitle)
-    }, [pathname])
+    }, [pathname, generation])
 }
 
 /**
@@ -79,17 +96,24 @@ export function useRouteDocumentTitle() {
  */
 export function useDocumentTitle(pageTitle, entityName) {
     const { pathname } = useLocation()
+    const prevPathnameRef = useRef(pathname)
     const mountGenerationRef = useRef(activeNavigationGeneration)
 
-    useEffect(() => {
+    if (prevPathnameRef.current !== pathname) {
         mountGenerationRef.current = activeNavigationGeneration
-    }, [pathname])
+        prevPathnameRef.current = pathname
+    }
 
     useEffect(() => {
         if (mountGenerationRef.current !== activeNavigationGeneration) {
             return
         }
-        document.title = formatDocumentTitle(pageTitle || resolveRouteTitle(pathname), entityName)
+        const resolvedPage = pageTitle || resolveRouteTitle(pathname)
+        const hasEntity = typeof entityName === 'string' ? entityName.trim().length > 0 : Boolean(entityName)
+        if (hasEntity) {
+            lastEntityTitleGeneration = mountGenerationRef.current
+        }
+        document.title = formatDocumentTitle(resolvedPage, entityName)
     }, [pageTitle, entityName, pathname])
 }
 

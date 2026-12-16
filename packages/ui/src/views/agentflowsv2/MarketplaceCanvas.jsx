@@ -19,6 +19,7 @@ import StickyNote from './StickyNote'
 import EditNodeDialog from '@/views/agentflowsv2/EditNodeDialog'
 import CanvasShortcutsPopover from '@/ui-component/dialog/CanvasShortcutsPopover'
 import useCanvasKeyboardAuthoring from '@/hooks/useCanvasKeyboardAuthoring'
+import useDocumentTitle from '@/hooks/useDocumentTitle'
 import { flowContext } from '@/store/context/ReactFlowContext'
 
 // icons
@@ -36,6 +37,8 @@ const MarketplaceCanvasV2 = () => {
 
     const { state } = useLocation()
     const { flowData, name } = state
+
+    useDocumentTitle('Marketplace Template', name)
 
     // ==============================|| ReactFlow ||============================== //
 

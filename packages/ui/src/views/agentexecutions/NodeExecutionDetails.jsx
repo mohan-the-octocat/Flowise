@@ -1246,6 +1246,12 @@ export const NodeExecutionDetails = ({ data, label, status, metadata, isPublic, 
                         fullWidth
                         open={openFeedbackDialog}
                         onClose={() => !isLoading && setOpenFeedbackDialog(false)}
+                        aria-labelledby='provide-feedback-dialog-title'
+                        onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                                e.stopPropagation()
+                            }
+                        }}
                         TransitionProps={{
                             onEntered: () => {
                                 feedbackInputRef.current?.focus()
@@ -1258,7 +1264,9 @@ export const NodeExecutionDetails = ({ data, label, status, metadata, isPublic, 
                             }
                         }}
                     >
-                        <DialogTitle variant='h5'>Provide Feedback</DialogTitle>
+                        <DialogTitle id='provide-feedback-dialog-title' variant='h5'>
+                            Provide Feedback
+                        </DialogTitle>
                         <DialogContent>
                             <TextField
                                 inputRef={feedbackInputRef}
@@ -1287,6 +1295,11 @@ export const NodeExecutionDetails = ({ data, label, status, metadata, isPublic, 
                         open={isLoading}
                         onClose={handleCancelLoading}
                         aria-labelledby='execution-loading-dialog-title'
+                        onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                                e.stopPropagation()
+                            }
+                        }}
                         PaperProps={{
                             style: {
                                 backgroundColor: theme.palette.background.paper,

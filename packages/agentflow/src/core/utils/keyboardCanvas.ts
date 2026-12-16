@@ -32,12 +32,80 @@ export function isEditableOrOverlayTarget(target: EventTarget | null): boolean {
 }
 
 /**
+ * Returns true if any visible modal dialog or alertdialog is currently open in the document
+ * (including MUI portal dialogs mounted on document.body outside the canvas container).
+ */
+export function hasOpenModalDialog(doc?: Document | null): boolean {
+    const targetDoc = doc || (typeof document !== 'undefined' ? document : null)
+    if (!targetDoc || typeof targetDoc.querySelectorAll !== 'function') {
+        return false
+    }
+    const dialogs = targetDoc.querySelectorAll('[role="dialog"], [role="alertdialog"]')
+    for (let i = 0; i < dialogs.length; i++) {
+        const dialog = dialogs[i] as HTMLElement
+        if (dialog.hasAttribute('hidden') || dialog.getAttribute('aria-hidden') === 'true') {
+            continue
+        }
+        if (typeof dialog.closest === 'function' && dialog.closest('[hidden], [aria-hidden="true"], .MuiModal-hidden')) {
+            continue
+        }
+        return true
+    }
+    return false
+}
+
+export interface SaveShortcutGuardInput {
+    readOnly?: boolean
+    event: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'key' | 'repeat' | 'target'>
+    container: HTMLElement | null
+    doc?: Document | null
+}
+
+/**
+ * Fail-closed guard for Cmd/Ctrl+S canvas save shortcut:
+ * - Denies in readOnly mode or on key-repeat
+ * - Denies if any modal dialog/alertdialog is open or target is editable/overlay
+ * - Denies if target is outside container (while still supporting document-level dispatch
+ *   when no specific external/editable element holds focus and only one editor is mounted)
+ */
+export function canExecuteCanvasSaveShortcut({ readOnly = false, event, container, doc }: SaveShortcutGuardInput): boolean {
+    if (readOnly || !container) {
+        return false
+    }
+    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') {
+        return false
+    }
+    const targetDoc = doc || container.ownerDocument || (typeof document !== 'undefined' ? document : null)
+    if (event.repeat || hasOpenModalDialog(targetDoc) || isEditableOrOverlayTarget(event.target)) {
+        return false
+    }
+
+    const target = event.target
+    const isDocumentLevelTarget =
+        Boolean(targetDoc) && (target === targetDoc || target === targetDoc?.body || target === targetDoc?.documentElement)
+
+    if (isDocumentLevelTarget && targetDoc) {
+        const activeEl = targetDoc.activeElement
+        const hasSpecificActiveElement =
+            activeEl instanceof Element && activeEl !== targetDoc.body && activeEl !== targetDoc.documentElement
+
+        if (hasSpecificActiveElement) {
+            return !isEditableOrOverlayTarget(activeEl) && container.contains(activeEl)
+        }
+        return targetDoc.querySelectorAll('.agentflow-container').length <= 1
+    }
+
+    return target instanceof Node && container.contains(target)
+}
+
+/**
  * Fail-closed guard matrix for mutating canvas keyboard actions:
  * - Denies if `readOnly` is true
  * - Denies if `key === 'Backspace'` (Delete-only removal prevents accidental deletion)
  * - Denies key-repeat for destructive/confirm keys (`Delete`, `Enter`, ` `)
  * - Denies if target is outside the canvas container
  * - Denies if target is inside an editable control, CodeMirror/TipTap editor, dialog, or menu
+ * - Denies if any modal dialog or alertdialog is open in the document (including portals)
  */
 export function canExecuteCanvasKeyboardMutation({
     readOnly = false,
@@ -59,6 +127,9 @@ export function canExecuteCanvasKeyboardMutation({
         return false
     }
     if (isEditableOrOverlayTarget(target)) {
+        return false
+    }
+    if (hasOpenModalDialog(container.ownerDocument)) {
         return false
     }
     return true

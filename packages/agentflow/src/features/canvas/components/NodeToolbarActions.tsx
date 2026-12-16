@@ -23,12 +23,16 @@ export interface NodeToolbarActionsProps {
  */
 function NodeToolbarActionsComponent({ nodeId, nodeName, isVisible, onInfoClick, onConnectClick }: NodeToolbarActionsProps) {
     const theme = useTheme()
-    const { isDarkMode } = useConfigContext()
+    const { isDarkMode, readOnly = false } = useConfigContext()
     const { deleteNode, duplicateNode } = useAgentflowContext()
     const { openNodeEditor } = useOpenNodeEditor()
 
     const handleEditClick = () => {
         openNodeEditor(nodeId)
+    }
+
+    if (readOnly && !onInfoClick) {
+        return null
     }
 
     // ReactFlow's NodeToolbar treats `isVisible={false}` differently from `isVisible={undefined}`.
@@ -37,7 +41,7 @@ function NodeToolbarActionsComponent({ nodeId, nodeName, isVisible, onInfoClick,
     return (
         <StyledNodeToolbar position={Position.Top} offset={5} align='center' isVisible={isVisible || undefined}>
             <ButtonGroup sx={{ gap: 1 }} variant='outlined' aria-label='Node actions'>
-                {nodeName !== 'startAgentflow' && (
+                {!readOnly && nodeName !== 'startAgentflow' && (
                     <IconButton
                         size='small'
                         title='Duplicate'
@@ -51,7 +55,7 @@ function NodeToolbarActionsComponent({ nodeId, nodeName, isVisible, onInfoClick,
                         <IconCopy size={20} aria-hidden='true' />
                     </IconButton>
                 )}
-                {nodeName !== 'stickyNoteAgentflow' && (
+                {!readOnly && nodeName !== 'stickyNoteAgentflow' && (
                     <IconButton
                         size='small'
                         title='Edit'
@@ -65,7 +69,7 @@ function NodeToolbarActionsComponent({ nodeId, nodeName, isVisible, onInfoClick,
                         <IconEdit size={20} aria-hidden='true' />
                     </IconButton>
                 )}
-                {onConnectClick && nodeName !== 'stickyNoteAgentflow' && (
+                {!readOnly && onConnectClick && nodeName !== 'stickyNoteAgentflow' && (
                     <IconButton
                         size='small'
                         title='Connect output'
@@ -79,18 +83,20 @@ function NodeToolbarActionsComponent({ nodeId, nodeName, isVisible, onInfoClick,
                         <IconPlugConnected size={20} aria-hidden='true' />
                     </IconButton>
                 )}
-                <IconButton
-                    size='small'
-                    title='Delete'
-                    aria-label='Delete'
-                    onClick={() => deleteNode(nodeId)}
-                    sx={{
-                        color: isDarkMode ? 'white' : 'inherit',
-                        '&:hover': { color: theme.palette.error.main }
-                    }}
-                >
-                    <IconTrash size={20} aria-hidden='true' />
-                </IconButton>
+                {!readOnly && (
+                    <IconButton
+                        size='small'
+                        title='Delete'
+                        aria-label='Delete'
+                        onClick={() => deleteNode(nodeId)}
+                        sx={{
+                            color: isDarkMode ? 'white' : 'inherit',
+                            '&:hover': { color: theme.palette.error.main }
+                        }}
+                    >
+                        <IconTrash size={20} aria-hidden='true' />
+                    </IconButton>
+                )}
                 {onInfoClick && (
                     <IconButton
                         size='small'

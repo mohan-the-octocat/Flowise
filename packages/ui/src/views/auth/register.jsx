@@ -233,7 +233,7 @@ const RegisterPage = () => {
             if (ssoLoginApi.error?.response?.status === 401 && ssoLoginApi.error?.response?.data.redirectUrl) {
                 window.location.href = ssoLoginApi.error.response.data.redirectUrl
             } else {
-                setAuthError(ssoLoginApi.error.message)
+                setAuthError('Authentication failed. Please try again.')
             }
         }
     }, [ssoLoginApi.error])

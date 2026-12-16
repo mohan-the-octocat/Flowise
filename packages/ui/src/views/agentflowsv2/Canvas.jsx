@@ -47,6 +47,7 @@ import { useAuth } from '@/hooks/useAuth'
 import useConfirm from '@/hooks/useConfirm'
 import useReducedMotion from '@/hooks/useReducedMotion'
 import useCanvasKeyboardAuthoring from '@/hooks/useCanvasKeyboardAuthoring'
+import useDocumentTitle from '@/hooks/useDocumentTitle'
 
 // icons
 import { IconX, IconRefreshAlert, IconMagnetFilled, IconMagnetOff, IconArtboard, IconArtboardOff, IconKeyboard } from '@tabler/icons-react'
@@ -95,6 +96,8 @@ const AgentflowCanvas = () => {
     const [canvasDataStore, setCanvasDataStore] = useState(canvas)
     const [chatflow, setChatflow] = useState(null)
     const { reactFlowInstance, setReactFlowInstance } = useContext(flowContext)
+
+    useDocumentTitle('Agentflow Canvas', chatflow?.name)
 
     // ==============================|| Snackbar ||============================== //
 

@@ -71,8 +71,9 @@ describe('BR-01: Landmarks, SkipNavLink, and sanitized document titles', () => {
 
     test('formatDocumentTitle and resolveRouteTitle handle route and entity segments safely', () => {
         expect(formatDocumentTitle('')).toBe(DEFAULT_DOCUMENT_TITLE)
-        expect(formatDocumentTitle('Chatflows')).toBe('Chatflows | Flowise')
-        expect(formatDocumentTitle('Canvas', 'Support Bot')).toBe('Support Bot — Canvas | Flowise')
+        expect(formatDocumentTitle('Chatflows')).toBe('Chatflows — Flowise')
+        expect(formatDocumentTitle('Canvas', 'Support Bot')).toBe('Support Bot — Canvas — Flowise')
+        expect(formatDocumentTitle('Flowise')).toBe('Flowise')
         expect(resolveRouteTitle('/v2/agentcanvas/123')).toBe('Agentflow Canvas')
         expect(resolveRouteTitle('/credentials')).toBe('Credentials')
         expect(resolveRouteTitle('/unknown-path')).toBe('Flowise')
@@ -86,7 +87,7 @@ describe('BR-01: Landmarks, SkipNavLink, and sanitized document titles', () => {
                 </ThemeProvider>
             </MemoryRouter>
         )
-        expect(document.title).toBe('Chatflows | Flowise')
+        expect(document.title).toBe('Chatflows — Flowise')
 
         rerender(
             <MemoryRouter initialEntries={['/agentflows']}>
@@ -96,7 +97,7 @@ describe('BR-01: Landmarks, SkipNavLink, and sanitized document titles', () => {
             </MemoryRouter>
         )
         await waitFor(() => {
-            expect(document.title).toBe('Order Router — Agentflows | Flowise')
+            expect(document.title).toBe('Order Router — Agentflows — Flowise')
         })
 
         // Route-level title transition increments generation and sets route title
@@ -105,6 +106,45 @@ describe('BR-01: Landmarks, SkipNavLink, and sanitized document titles', () => {
                 <RouteTitleHarness />
             </MemoryRouter>
         )
-        expect(document.title).toBe('Credentials | Flowise')
+        expect(document.title).toBe('Credentials — Flowise')
+    })
+
+    test('parent useRouteDocumentTitle preserves child useDocumentTitle for sync and async entity names', async () => {
+        const NestedLayout = ({ entityName }) => {
+            useRouteDocumentTitle()
+            return <TitleHarness routeTitle='Agentflow Canvas' entityName={entityName} />
+        }
+        NestedLayout.propTypes = { entityName: PropTypes.string }
+
+        const { rerender } = render(
+            <MemoryRouter initialEntries={['/v2/agentcanvas/123']}>
+                <ThemeProvider theme={themes({ isDarkMode: false })}>
+                    <NestedLayout entityName={undefined} />
+                </ThemeProvider>
+            </MemoryRouter>
+        )
+        expect(document.title).toBe('Agentflow Canvas — Flowise')
+
+        // Async flow load updates title dynamically
+        rerender(
+            <MemoryRouter initialEntries={['/v2/agentcanvas/123']}>
+                <ThemeProvider theme={themes({ isDarkMode: false })}>
+                    <NestedLayout entityName='Support Triage Agent' />
+                </ThemeProvider>
+            </MemoryRouter>
+        )
+        await waitFor(() => {
+            expect(document.title).toBe('Support Triage Agent — Agentflow Canvas — Flowise')
+        })
+
+        // Synchronous entity name on initial mount is not clobbered by parent useRouteDocumentTitle
+        render(
+            <MemoryRouter initialEntries={['/marketplace/tpl-1']}>
+                <ThemeProvider theme={themes({ isDarkMode: false })}>
+                    <NestedLayout entityName='SQL Assistant' />
+                </ThemeProvider>
+            </MemoryRouter>
+        )
+        expect(document.title).toBe('SQL Assistant — Agentflow Canvas — Flowise')
     })
 })

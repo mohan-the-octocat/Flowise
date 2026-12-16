@@ -19,9 +19,12 @@ export { getNodeVersionWarning, isNodeOutdated, upgradeNodeData } from './nodeVe
 // Keyboard canvas authoring guard and geometry utilities
 export {
     canExecuteCanvasKeyboardMutation,
+    canExecuteCanvasSaveShortcut,
     computeArrowNudgeDelta,
     computeStaggeredPosition,
     EDITABLE_OR_OVERLAY_SELECTOR,
+    hasOpenModalDialog,
     isEditableOrOverlayTarget,
-    type KeyboardMutationGuardInput
+    type KeyboardMutationGuardInput,
+    type SaveShortcutGuardInput
 } from './keyboardCanvas'

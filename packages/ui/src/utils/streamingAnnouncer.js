@@ -13,15 +13,36 @@ export const MAX_COMPLETION_CHARS = 800
 export const MAX_DEDUP_IDS = 32
 const TRUNCATION_SUFFIX = '... Response complete. Navigate to message history to read full output.'
 
+// Unicode BiDi override/embedding/isolate/mark characters
+const BIDI_CONTROL_REGEX = /[\u200E\u200F\u202A-\u202E\u2066-\u2069\u061C]/g
+// C0, DEL, and C1 control characters
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHAR_REGEX = /[\u0000-\u001F\u007F-\u009F]+/g
+
+function stripHtmlAndControlChars(text) {
+    return (
+        text
+            // Strip script and style elements including their contents
+            .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+            // Strip remaining HTML tags
+            .replace(/<[^>]*>/g, '')
+            // Strip Unicode BiDi controls without introducing stray spaces
+            .replace(BIDI_CONTROL_REGEX, '')
+            // Replace ASCII/C1 control characters with spaces
+            .replace(CONTROL_CHAR_REGEX, ' ')
+    )
+}
+
 /**
- * Strip Markdown syntax and control characters from a completion message and cap at 800 characters.
+ * Strip HTML tags, Markdown syntax, Unicode BiDi controls, and control characters
+ * from a completion message and cap at 800 characters.
  */
 export function sanitizeCompletionSummary(rawText) {
     if (typeof rawText !== 'string') {
         return 'Response complete.'
     }
 
-    let cleaned = rawText
+    const cleaned = stripHtmlAndControlChars(rawText)
         // Strip code fences and inline backticks
         .replace(/```[\s\S]*?```/g, (match) => match.replace(/```[a-zA-Z0-9_-]*\n?/g, '').replace(/```/g, ''))
         .replace(/`([^`]+)`/g, '$1')
@@ -32,9 +53,6 @@ export function sanitizeCompletionSummary(rawText) {
         .replace(/^\s{0,3}#{1,6}\s+/gm, '')
         .replace(/^\s*>\s?/gm, '')
         .replace(/[*_~]+/g, '')
-        // Strip ASCII control characters (except spaces)
-        // eslint-disable-next-line no-control-regex
-        .replace(/[\x00-\x1F\x7F]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
 
@@ -123,7 +141,8 @@ export function createStreamingAnnouncer({ onPolite, onAlert, heartbeatMs = HEAR
         clearHeartbeat()
         state = STREAM_STATES.ERROR
         activeTurnId = null
-        const detail = typeof errorMessage === 'string' && errorMessage.trim() ? errorMessage.trim() : 'Unexpected error'
+        const sanitizedDetail = typeof errorMessage === 'string' ? stripHtmlAndControlChars(errorMessage).replace(/\s+/g, ' ').trim() : ''
+        const detail = sanitizedDetail || 'Unexpected error'
         onAlert?.(`Response generation failed: ${detail}`)
     }
 

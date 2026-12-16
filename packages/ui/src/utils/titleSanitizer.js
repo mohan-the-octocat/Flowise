@@ -31,13 +31,13 @@ export function formatDocumentTitle(pageTitle, entityName) {
     const safeEntity = sanitizeTitleSegment(entityName, 80)
 
     if (safeEntity && safePage) {
-        return `${safeEntity} — ${safePage} | Flowise`
+        return `${safeEntity} — ${safePage} — Flowise`
     }
     if (safePage) {
-        return `${safePage} | Flowise`
+        return safePage === 'Flowise' ? 'Flowise' : `${safePage} — Flowise`
     }
     if (safeEntity) {
-        return `${safeEntity} | Flowise`
+        return `${safeEntity} — Flowise`
     }
     return DEFAULT_DOCUMENT_TITLE
 }

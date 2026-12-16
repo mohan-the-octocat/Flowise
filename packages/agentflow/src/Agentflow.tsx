@@ -6,7 +6,7 @@ import { IconRefreshAlert, IconSparkles } from '@tabler/icons-react'
 
 import { tokens } from './core/theme'
 import type { AgentFlowInstance, AgentflowProps, FlowData, FlowDataCallback, FlowEdge, FlowNode } from './core/types'
-import { initNode, resolveNodeType } from './core/utils'
+import { canExecuteCanvasSaveShortcut, initNode, resolveNodeType } from './core/utils'
 import { applyValidationErrorsToNodes, validateFlow } from './core/validation'
 import {
     AgentflowHeader,
@@ -76,6 +76,7 @@ function AgentflowCanvas({
     } = useAgentflowContext()
     const { isDarkMode } = useConfigContext()
     const agentflow = useAgentflow()
+    const containerRef = useRef<HTMLDivElement>(null)
     const reactFlowWrapper = useRef<HTMLDivElement>(null)
 
     // Memoize ReactFlow colors from theme tokens
@@ -245,7 +246,7 @@ function AgentflowCanvas({
 
     // Handle save — run validation first and highlight problem nodes
     const handleSave = useCallback(() => {
-        if (!onSave) return
+        if (readOnly || !onSave) return
 
         const flowNodes = nodes as FlowNode[]
         const flowEdges = edges as FlowEdge[]
@@ -261,19 +262,22 @@ function AgentflowCanvas({
 
         onSave(agentflow.getFlow())
         setDirty(false)
-    }, [onSave, agentflow, setDirty, nodes, edges, availableNodes, setLocalNodes, handleConstraintViolation])
+    }, [readOnly, onSave, agentflow, setDirty, nodes, edges, availableNodes, setLocalNodes, handleConstraintViolation])
 
-    // Keyboard shortcut: Cmd+S / Ctrl+S to save
+    // Keyboard shortcut: Cmd+S / Ctrl+S to save (fail-closed)
     useEffect(() => {
+        if (readOnly || !onSave) return
+
         const onKeyDown = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 's') {
-                e.preventDefault()
-                handleSave()
+            if (!canExecuteCanvasSaveShortcut({ readOnly, event: e, container: containerRef.current })) {
+                return
             }
+            e.preventDefault()
+            handleSave()
         }
         document.addEventListener('keydown', onKeyDown)
         return () => document.removeEventListener('keydown', onKeyDown)
-    }, [handleSave])
+    }, [handleSave, onSave, readOnly])
 
     // Header props
     const headerProps = createHeaderProps(
@@ -291,7 +295,7 @@ function AgentflowCanvas({
     }
 
     return (
-        <div className={`agentflow-container${isDarkMode ? ' dark' : ''}`}>
+        <div ref={containerRef} className={`agentflow-container${isDarkMode ? ' dark' : ''}`}>
             {/* Header */}
             {renderHeader ? renderHeader(headerProps) : showDefaultHeader ? <AgentflowHeader {...headerProps} readOnly={readOnly} /> : null}
 
@@ -303,7 +307,7 @@ function AgentflowCanvas({
                 <div
                     className='agentflow-canvas'
                     role='region'
-                    aria-label='Agentflow canvas'
+                    aria-label='Agentflow editor'
                     data-dark-mode={isDarkMode}
                     ref={reactFlowWrapper}
                     onDragOver={handleDragOver}

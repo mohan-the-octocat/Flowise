@@ -63,11 +63,13 @@ export function buildSafeWebVttTrack(rawTranscript) {
     // 2. Collapse blank lines so user/LLM text can never break out into a new cue or directive block
     sanitized = sanitized.replace(/\n{2,}/g, ' ')
 
-    // 3. Escape HTML/VTT entities
+    // 3. Neutralize cue timing arrows before HTML entity escaping so `-->` never survives as `--&gt;`
+    sanitized = sanitized.replace(/-{2,}>/g, '->')
+
+    // 4. Escape HTML/VTT entities
     sanitized = sanitized.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-    // 4. Neutralize cue timing arrows and leading WebVTT directives
-    sanitized = sanitized.replace(/-->/g, '->')
+    // 5. Neutralize leading WebVTT directives
     sanitized = sanitized
         .split('\n')
         .map((line) => (VTT_DIRECTIVE_PATTERN.test(line.trimStart()) ? `Transcript: ${line}` : line))
