@@ -52,6 +52,7 @@ jobs:
     timeout-minutes: 90
     env:
       PUPPETEER_SKIP_DOWNLOAD: "true"
+      HUSKY: "0"
       NODE_OPTIONS: "--max_old_space_size=4096"
     steps:
       - name: Determine issue number and phase
