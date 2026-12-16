@@ -1,0 +1,181 @@
+{
+  "nodes": [
+    {
+      "id": "stickyNoteAgentflow_0",
+      "type": "stickyNote",
+      "position": { "x": 40, "y": 40 },
+      "data": {
+        "id": "stickyNoteAgentflow_0",
+        "name": "stickyNoteAgentflow",
+        "label": "Sticky Note",
+        "category": "Agent Flows",
+        "inputs": {
+          "note": "Sample Flowise Agentflow v2 order triage workflow for ADK PoC"
+        }
+      }
+    },
+    {
+      "id": "startAgentflow_0",
+      "type": "agentFlow",
+      "position": { "x": 100, "y": 220 },
+      "data": {
+        "id": "startAgentflow_0",
+        "name": "startAgentflow",
+        "label": "Start",
+        "category": "Agent Flows",
+        "inputs": {
+          "startInputType": "chatInput",
+          "startState": [
+            { "key": "priority", "value": "standard" },
+            { "key": "order_id", "value": "" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "customFunctionAgentflow_0",
+      "type": "agentFlow",
+      "position": { "x": 360, "y": 220 },
+      "data": {
+        "id": "customFunctionAgentflow_0",
+        "name": "customFunctionAgentflow",
+        "label": "Order Triage Function",
+        "category": "Agent Flows",
+        "inputs": {
+          "customFunctionInputVariables": [
+            { "variableName": "input", "variableValue": "{{ $flow.input }}" }
+          ],
+          "customFunctionJavascriptFunction": "const m = $input.match(/#([A-Za-z0-9_-]+)/); return JSON.stringify({ order_id: m ? m[1] : '', priority: m ? 'high' : 'standard' });",
+          "customFunctionUpdateState": [
+            { "key": "order_id", "value": "{{ $flow.state.order_id }}" },
+            { "key": "priority", "value": "{{ $flow.state.priority }}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "conditionAgentflow_0",
+      "type": "agentFlow",
+      "position": { "x": 640, "y": 220 },
+      "data": {
+        "id": "conditionAgentflow_0",
+        "name": "conditionAgentflow",
+        "label": "Priority Router",
+        "category": "Agent Flows",
+        "inputs": {
+          "conditions": [
+            {
+              "type": "string",
+              "value1": "{{ $flow.state.priority }}",
+              "operation": "equal",
+              "value2": "high"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "llmAgentflow_0",
+      "type": "agentFlow",
+      "position": { "x": 920, "y": 120 },
+      "data": {
+        "id": "llmAgentflow_0",
+        "name": "llmAgentflow",
+        "label": "Order Analysis LLM",
+        "category": "Agent Flows",
+        "inputs": {
+          "llmModel": {
+            "name": "chatGoogleGenerativeAI",
+            "modelName": "gemini-2.5-flash"
+          },
+          "llmMessages": [
+            {
+              "role": "system",
+              "content": "Analyze high-priority order #{{ $flow.state.order_id }} (priority={{ $flow.state.priority }})."
+            },
+            {
+              "role": "user",
+              "content": "{{ $flow.input }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "directReplyAgentflow_0",
+      "type": "agentFlow",
+      "position": { "x": 1200, "y": 120 },
+      "data": {
+        "id": "directReplyAgentflow_0",
+        "name": "directReplyAgentflow",
+        "label": "High Priority Reply",
+        "category": "Agent Flows",
+        "inputs": {
+          "directReplyMessage": "Order #{{ $flow.state.order_id }} [{{ $flow.state.priority }}]: {{ llmAgentflow_0 }}"
+        }
+      }
+    },
+    {
+      "id": "directReplyAgentflow_1",
+      "type": "agentFlow",
+      "position": { "x": 920, "y": 340 },
+      "data": {
+        "id": "directReplyAgentflow_1",
+        "name": "directReplyAgentflow",
+        "label": "Standard Reply",
+        "category": "Agent Flows",
+        "inputs": {
+          "directReplyMessage": "Queued standard request: {{ $flow.input }}"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_0",
+      "source": "startAgentflow_0",
+      "sourceHandle": "startAgentflow_0-output-0",
+      "target": "customFunctionAgentflow_0",
+      "targetHandle": "customFunctionAgentflow_0",
+      "type": "agentFlow",
+      "data": { "label": "" }
+    },
+    {
+      "id": "edge_1",
+      "source": "customFunctionAgentflow_0",
+      "sourceHandle": "customFunctionAgentflow_0-output-0",
+      "target": "conditionAgentflow_0",
+      "targetHandle": "conditionAgentflow_0",
+      "type": "agentFlow",
+      "data": { "label": "" }
+    },
+    {
+      "id": "edge_2",
+      "source": "conditionAgentflow_0",
+      "sourceHandle": "conditionAgentflow_0-output-0",
+      "target": "llmAgentflow_0",
+      "targetHandle": "llmAgentflow_0",
+      "type": "agentFlow",
+      "data": { "label": "High Priority" }
+    },
+    {
+      "id": "edge_3",
+      "source": "llmAgentflow_0",
+      "sourceHandle": "llmAgentflow_0-output-0",
+      "target": "directReplyAgentflow_0",
+      "targetHandle": "directReplyAgentflow_0",
+      "type": "agentFlow",
+      "data": { "label": "" }
+    },
+    {
+      "id": "edge_4",
+      "source": "conditionAgentflow_0",
+      "sourceHandle": "conditionAgentflow_0-output-1",
+      "target": "directReplyAgentflow_1",
+      "targetHandle": "directReplyAgentflow_1",
+      "type": "agentFlow",
+      "data": { "label": "Else" }
+    }
+  ],
+  "viewport": { "x": 0, "y": 0, "zoom": 1 }
+}
