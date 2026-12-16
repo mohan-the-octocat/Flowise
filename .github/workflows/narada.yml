@@ -49,7 +49,7 @@ jobs:
         startsWith(github.event.comment.body, '/narada merge')
       ))
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       PUPPETEER_SKIP_DOWNLOAD: "true"
       HUSKY: "0"
@@ -102,7 +102,9 @@ jobs:
 
       - name: Install workspace dependencies
         shell: bash
-        run: pnpm install --frozen-lockfile
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm cypress install
 
       - name: Run Narada 6-Step Software Factory
         uses: mohan-the-octocat/narada@v1
@@ -118,6 +120,6 @@ jobs:
           cross-review-provider: "antigravity_sdk"
           sec-cross-model: "gemini-4-neon"
           release-cross-model: "gemini-4-carbon"
-          max-tool-calls: "500"
-          max-model-calls: "200"
+          max-tool-calls: "1200"
+          max-model-calls: "500"
           merge-method: "squash"
