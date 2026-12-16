@@ -17,10 +17,12 @@ import IterationNode from './IterationNode'
 import MarketplaceCanvasHeader from '@/views/marketplaces/MarketplaceCanvasHeader'
 import StickyNote from './StickyNote'
 import EditNodeDialog from '@/views/agentflowsv2/EditNodeDialog'
+import CanvasShortcutsPopover from '@/ui-component/dialog/CanvasShortcutsPopover'
+import useCanvasKeyboardAuthoring from '@/hooks/useCanvasKeyboardAuthoring'
 import { flowContext } from '@/store/context/ReactFlowContext'
 
 // icons
-import { IconMagnetFilled, IconMagnetOff, IconArtboard, IconArtboardOff } from '@tabler/icons-react'
+import { IconMagnetFilled, IconMagnetOff, IconArtboard, IconArtboardOff, IconKeyboard } from '@tabler/icons-react'
 
 const nodeTypes = { agentFlow: AgentFlowNode, stickyNote: StickyNote, iteration: IterationNode }
 const edgeTypes = { agentFlow: AgentFlowEdge }
@@ -43,8 +45,10 @@ const MarketplaceCanvasV2 = () => {
     const [editNodeDialogProps, setEditNodeDialogProps] = useState({})
     const [isSnappingEnabled, setIsSnappingEnabled] = useState(false)
     const [isBackgroundEnabled, setIsBackgroundEnabled] = useState(true)
+    const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
     const reactFlowWrapper = useRef(null)
+    const shortcutsButtonRef = useRef(null)
     const { setReactFlowInstance } = useContext(flowContext)
 
     // ==============================|| useEffect ||============================== //
@@ -81,6 +85,17 @@ const MarketplaceCanvasV2 = () => {
         }
     })
 
+    const { politeAnnouncement } = useCanvasKeyboardAuthoring({
+        containerRef: reactFlowWrapper,
+        nodes,
+        edges,
+        canEdit: false,
+        readOnly: true,
+        isMarketplace: true,
+        onEditNode: (node) => onNodeDoubleClick(null, node),
+        onToggleShortcuts: () => setShortcutsOpen((prev) => !prev)
+    })
+
     return (
         <>
             <Box>
@@ -103,7 +118,15 @@ const MarketplaceCanvasV2 = () => {
                 </AppBar>
                 <Box sx={{ pt: '70px', height: '100vh', width: '100%' }}>
                     <div className='reactflow-parent-wrapper'>
-                        <div className='reactflow-wrapper' ref={reactFlowWrapper}>
+                        <div
+                            className='reactflow-wrapper'
+                            ref={reactFlowWrapper}
+                            role='region'
+                            aria-label='Marketplace template canvas (read-only)'
+                        >
+                            <div className='sr-only' role='status' aria-live='polite' aria-atomic='true'>
+                                {politeAnnouncement}
+                            </div>
                             <ReactFlow
                                 nodes={nodes}
                                 edges={edges}
@@ -111,6 +134,9 @@ const MarketplaceCanvasV2 = () => {
                                 onEdgesChange={onEdgesChange}
                                 onNodeDoubleClick={onNodeDoubleClick}
                                 onInit={setReactFlowInstance}
+                                nodesDraggable={false}
+                                nodesConnectable={false}
+                                deleteKeyCode={null}
                                 nodeTypes={nodeTypes}
                                 edgeTypes={edgeTypes}
                                 fitView
@@ -128,24 +154,39 @@ const MarketplaceCanvasV2 = () => {
                                     }}
                                 >
                                     <button
+                                        type='button'
                                         className='react-flow__controls-button react-flow__controls-interactive'
                                         onClick={() => {
                                             setIsSnappingEnabled(!isSnappingEnabled)
                                         }}
-                                        title='toggle snapping'
-                                        aria-label='toggle snapping'
+                                        title='Toggle snapping'
+                                        aria-label='Toggle snapping'
+                                        aria-pressed={isSnappingEnabled}
                                     >
-                                        {isSnappingEnabled ? <IconMagnetFilled /> : <IconMagnetOff />}
+                                        {isSnappingEnabled ? <IconMagnetFilled aria-hidden='true' /> : <IconMagnetOff aria-hidden='true' />}
                                     </button>
                                     <button
+                                        type='button'
                                         className='react-flow__controls-button react-flow__controls-interactive'
                                         onClick={() => {
                                             setIsBackgroundEnabled(!isBackgroundEnabled)
                                         }}
-                                        title='toggle background'
-                                        aria-label='toggle background'
+                                        title='Toggle background'
+                                        aria-label='Toggle background'
+                                        aria-pressed={isBackgroundEnabled}
                                     >
-                                        {isBackgroundEnabled ? <IconArtboard /> : <IconArtboardOff />}
+                                        {isBackgroundEnabled ? <IconArtboard aria-hidden='true' /> : <IconArtboardOff aria-hidden='true' />}
+                                    </button>
+                                    <button
+                                        ref={shortcutsButtonRef}
+                                        type='button'
+                                        className='react-flow__controls-button react-flow__controls-interactive'
+                                        onClick={() => setShortcutsOpen((prev) => !prev)}
+                                        title='Keyboard shortcuts (?)'
+                                        aria-label='Keyboard shortcuts'
+                                        aria-expanded={shortcutsOpen}
+                                    >
+                                        <IconKeyboard aria-hidden='true' />
                                     </button>
                                 </Controls>
                                 {isBackgroundEnabled && <Background color='#aaa' gap={16} />}
@@ -155,6 +196,11 @@ const MarketplaceCanvasV2 = () => {
                                     onCancel={() => setEditNodeDialogOpen(false)}
                                 />
                             </ReactFlow>
+                            <CanvasShortcutsPopover
+                                anchorEl={shortcutsButtonRef.current}
+                                open={shortcutsOpen}
+                                onClose={() => setShortcutsOpen(false)}
+                            />
                         </div>
                     </div>
                 </Box>

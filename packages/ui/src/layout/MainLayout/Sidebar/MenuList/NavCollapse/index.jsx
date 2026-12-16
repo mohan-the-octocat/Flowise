@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux'
 
 // material-ui
 import { useTheme } from '@mui/material/styles'
-import { Collapse, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material'
+import { Collapse, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material'
 
 // project imports
 import NavItem from '../NavItem'
@@ -36,9 +36,11 @@ const NavCollapse = ({ menu, level }) => {
                 return <NavItem key={item.id} item={item} level={level + 1} />
             default:
                 return (
-                    <Typography key={item.id} variant='h6' color='error' align='center'>
-                        Menu Items Error
-                    </Typography>
+                    <ListItem key={item.id} disablePadding sx={{ display: 'block' }}>
+                        <Typography variant='h6' color='error' align='center'>
+                            Menu Items Error
+                        </Typography>
+                    </ListItem>
                 )
         }
     })
@@ -57,7 +59,7 @@ const NavCollapse = ({ menu, level }) => {
     )
 
     return (
-        <>
+        <ListItem disablePadding sx={{ display: 'block' }}>
             <ListItemButton
                 sx={{
                     borderRadius: `${customization.borderRadius}px`,
@@ -93,7 +95,6 @@ const NavCollapse = ({ menu, level }) => {
             </ListItemButton>
             <Collapse in={open} timeout='auto' unmountOnExit>
                 <List
-                    component='div'
                     disablePadding
                     sx={{
                         position: 'relative',
@@ -112,7 +113,7 @@ const NavCollapse = ({ menu, level }) => {
                     {menus}
                 </List>
             </Collapse>
-        </>
+        </ListItem>
     )
 }
 

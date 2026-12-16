@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
 
 // material-ui
@@ -19,6 +19,7 @@ import { TooltipWithParser } from '@/ui-component/tooltip/TooltipWithParser'
 const CredentialInputHandler = ({ inputParam, data, disabled = false, onReveal }) => {
     const customization = useSelector((state) => state.customization)
     const ref = useRef(null)
+    const fieldId = useId()
 
     const [showExpandDialog, setShowExpandDialog] = useState(false)
     const [expandDialogProps, setExpandDialogProps] = useState({})
@@ -40,16 +41,30 @@ const CredentialInputHandler = ({ inputParam, data, disabled = false, onReveal }
         data[inputParamName] = newValue
     }
 
+    const isDirectInput =
+        inputParam &&
+        (inputParam.type === 'string' || inputParam.type === 'number' || inputParam.type === 'url' || inputParam.type === 'password')
+
     return (
         <div ref={ref}>
             {inputParam && (
                 <>
                     <Box sx={{ p: 2 }}>
                         <div style={{ display: 'flex', flexDirection: 'row' }}>
-                            <Typography>
+                            <Typography component={isDirectInput ? 'label' : 'div'} htmlFor={isDirectInput ? fieldId : undefined}>
                                 {inputParam.label}
-                                {!inputParam.optional && <span style={{ color: 'red' }}>&nbsp;*</span>}
-                                {inputParam.description && <TooltipWithParser style={{ marginLeft: 10 }} title={inputParam.description} />}
+                                {!inputParam.optional && (
+                                    <span aria-hidden='true' style={{ color: '#c62828' }}>
+                                        &nbsp;*
+                                    </span>
+                                )}
+                                {inputParam.description && (
+                                    <TooltipWithParser
+                                        style={{ marginLeft: 10 }}
+                                        title={inputParam.description}
+                                        ariaLabel={`More information about ${inputParam.label}`}
+                                    />
+                                )}
                             </Typography>
                             <div style={{ flexGrow: 1 }}></div>
                             {inputParam.type === 'string' && inputParam.rows && (
@@ -60,15 +75,17 @@ const CredentialInputHandler = ({ inputParam, data, disabled = false, onReveal }
                                         width: 25
                                     }}
                                     title='Expand'
+                                    aria-label={`Expand ${inputParam.label || 'text'} editor`}
                                     color='primary'
                                     onClick={() => onExpandDialogClicked(data[inputParam.name] ?? inputParam.default ?? '', inputParam)}
                                 >
-                                    <IconArrowsMaximize />
+                                    <IconArrowsMaximize aria-hidden='true' />
                                 </IconButton>
                             )}
                         </div>
                         {inputParam.warning && (
                             <div
+                                role='note'
                                 style={{
                                     display: 'flex',
                                     flexDirection: 'row',
@@ -79,7 +96,7 @@ const CredentialInputHandler = ({ inputParam, data, disabled = false, onReveal }
                                     marginBottom: 10
                                 }}
                             >
-                                <IconAlertTriangle size={36} color='orange' />
+                                <IconAlertTriangle aria-hidden='true' size={36} color='#b45309' />
                                 <span style={{ color: 'rgb(116,66,16)', marginLeft: 10 }}>{inputParam.warning}</span>
                             </div>
                         )}
@@ -87,6 +104,7 @@ const CredentialInputHandler = ({ inputParam, data, disabled = false, onReveal }
                         {inputParam.type === 'boolean' && (
                             <SwitchInput
                                 disabled={disabled}
+                                ariaLabel={inputParam.label}
                                 onChange={(newValue) => (data[inputParam.name] = newValue)}
                                 value={data[inputParam.name] ?? inputParam.default ?? false}
                             />
@@ -94,7 +112,10 @@ const CredentialInputHandler = ({ inputParam, data, disabled = false, onReveal }
                         {(inputParam.type === 'url' || inputParam.type === 'password') && (
                             <SensitiveInput
                                 key={inputParam.name}
+                                id={fieldId}
                                 inputParam={inputParam}
+                                ariaLabel={inputParam.label}
+                                required={!inputParam.optional}
                                 value={data[inputParam.name] ?? inputParam.default ?? ''}
                                 onChange={(newValue) => (data[inputParam.name] = newValue)}
                                 disabled={disabled}
@@ -104,8 +125,10 @@ const CredentialInputHandler = ({ inputParam, data, disabled = false, onReveal }
                         {(inputParam.type === 'string' || inputParam.type === 'number') && (
                             <Input
                                 key={data[inputParam.name]}
+                                id={fieldId}
                                 disabled={disabled}
                                 inputParam={inputParam}
+                                required={!inputParam.optional}
                                 onChange={(newValue) => (data[inputParam.name] = newValue)}
                                 value={data[inputParam.name] ?? inputParam.default ?? ''}
                                 showDialog={showExpandDialog}
@@ -126,6 +149,8 @@ const CredentialInputHandler = ({ inputParam, data, disabled = false, onReveal }
                             <Dropdown
                                 disabled={disabled}
                                 name={inputParam.name}
+                                ariaLabel={inputParam.label}
+                                required={!inputParam.optional}
                                 options={inputParam.options}
                                 onSelect={(newValue) => (data[inputParam.name] = newValue)}
                                 value={data[inputParam.name] ?? inputParam.default ?? 'choose an option'}

@@ -3,7 +3,7 @@ import { Position } from 'reactflow'
 
 import { ButtonGroup, IconButton } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { IconCopy, IconEdit, IconInfoCircle, IconTrash } from '@tabler/icons-react'
+import { IconCopy, IconEdit, IconInfoCircle, IconPlugConnected, IconTrash } from '@tabler/icons-react'
 
 import { useAgentflowContext, useConfigContext } from '@/infrastructure/store'
 
@@ -15,12 +15,13 @@ export interface NodeToolbarActionsProps {
     nodeName: string
     isVisible: boolean
     onInfoClick?: () => void
+    onConnectClick?: () => void
 }
 
 /**
- * Toolbar with action buttons for a node (duplicate, delete, info)
+ * Toolbar with action buttons for a node (duplicate, edit, connect, delete, info)
  */
-function NodeToolbarActionsComponent({ nodeId, nodeName, isVisible, onInfoClick }: NodeToolbarActionsProps) {
+function NodeToolbarActionsComponent({ nodeId, nodeName, isVisible, onInfoClick, onConnectClick }: NodeToolbarActionsProps) {
     const theme = useTheme()
     const { isDarkMode } = useConfigContext()
     const { deleteNode, duplicateNode } = useAgentflowContext()
@@ -40,50 +41,68 @@ function NodeToolbarActionsComponent({ nodeId, nodeName, isVisible, onInfoClick 
                     <IconButton
                         size='small'
                         title='Duplicate'
+                        aria-label='Duplicate'
                         onClick={() => duplicateNode(nodeId)}
                         sx={{
                             color: isDarkMode ? 'white' : 'inherit',
                             '&:hover': { color: theme.palette.primary.main }
                         }}
                     >
-                        <IconCopy size={20} />
+                        <IconCopy size={20} aria-hidden='true' />
                     </IconButton>
                 )}
                 {nodeName !== 'stickyNoteAgentflow' && (
                     <IconButton
                         size='small'
                         title='Edit'
+                        aria-label='Edit'
                         onClick={handleEditClick}
                         sx={{
                             color: isDarkMode ? 'white' : 'inherit',
                             '&:hover': { color: theme.palette.primary.main }
                         }}
                     >
-                        <IconEdit size={20} />
+                        <IconEdit size={20} aria-hidden='true' />
+                    </IconButton>
+                )}
+                {onConnectClick && nodeName !== 'stickyNoteAgentflow' && (
+                    <IconButton
+                        size='small'
+                        title='Connect output'
+                        aria-label='Connect output'
+                        onClick={onConnectClick}
+                        sx={{
+                            color: isDarkMode ? 'white' : 'inherit',
+                            '&:hover': { color: theme.palette.primary.main }
+                        }}
+                    >
+                        <IconPlugConnected size={20} aria-hidden='true' />
                     </IconButton>
                 )}
                 <IconButton
                     size='small'
                     title='Delete'
+                    aria-label='Delete'
                     onClick={() => deleteNode(nodeId)}
                     sx={{
                         color: isDarkMode ? 'white' : 'inherit',
                         '&:hover': { color: theme.palette.error.main }
                     }}
                 >
-                    <IconTrash size={20} />
+                    <IconTrash size={20} aria-hidden='true' />
                 </IconButton>
                 {onInfoClick && (
                     <IconButton
                         size='small'
                         title='Info'
+                        aria-label='Info'
                         onClick={onInfoClick}
                         sx={{
                             color: isDarkMode ? 'white' : 'inherit',
                             '&:hover': { color: theme.palette.info.main }
                         }}
                     >
-                        <IconInfoCircle size={20} />
+                        <IconInfoCircle size={20} aria-hidden='true' />
                     </IconButton>
                 )}
             </ButtonGroup>

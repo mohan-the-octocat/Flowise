@@ -128,6 +128,12 @@ const CanvasHeader = ({ chatflow, isAgentCanvas, isAgentflowV2, handleSaveFlow, 
     const settingsRef = useRef()
 
     const [isEditingFlowName, setEditingFlowName] = useState(null)
+
+    useEffect(() => {
+        if (isEditingFlowName) {
+            flowNameRef.current?.focus()
+        }
+    }, [isEditingFlowName])
     const [flowName, setFlowName] = useState('')
     const [isSettingsOpen, setSettingsOpen] = useState(false)
     const [flowDialogOpen, setFlowDialogOpen] = useState(false)
@@ -445,7 +451,12 @@ const CanvasHeader = ({ chatflow, isAgentCanvas, isAgentflowV2, handleSaveFlow, 
                                 </Typography>
                                 {chatflow?.id && (
                                     <Available permission={savePermission}>
-                                        <ButtonBase title='Edit Name' sx={{ borderRadius: '50%' }}>
+                                        <ButtonBase
+                                            title='Edit Name'
+                                            aria-label='Edit flow name'
+                                            onClick={() => setEditingFlowName(true)}
+                                            sx={{ borderRadius: '50%' }}
+                                        >
                                             <Avatar
                                                 variant='rounded'
                                                 sx={{
@@ -461,9 +472,8 @@ const CanvasHeader = ({ chatflow, isAgentCanvas, isAgentflowV2, handleSaveFlow, 
                                                     }
                                                 }}
                                                 color='inherit'
-                                                onClick={() => setEditingFlowName(true)}
                                             >
-                                                <IconPencil stroke={1.5} size='1.3rem' />
+                                                <IconPencil stroke={1.5} size='1.3rem' aria-hidden='true' />
                                             </Avatar>
                                         </ButtonBase>
                                     </Available>
@@ -472,10 +482,9 @@ const CanvasHeader = ({ chatflow, isAgentCanvas, isAgentflowV2, handleSaveFlow, 
                         ) : (
                             <Stack flexDirection='row' sx={{ width: '100%' }}>
                                 <TextField
-                                    //eslint-disable-next-line jsx-a11y/no-autofocus
-                                    autoFocus
                                     size='small'
                                     inputRef={flowNameRef}
+                                    inputProps={{ 'aria-label': 'Flow name' }}
                                     sx={{
                                         width: '100%',
                                         ml: 2
@@ -485,11 +494,17 @@ const CanvasHeader = ({ chatflow, isAgentCanvas, isAgentflowV2, handleSaveFlow, 
                                         if (e.key === 'Enter') {
                                             submitFlowName()
                                         } else if (e.key === 'Escape') {
+                                            e.stopPropagation()
                                             setEditingFlowName(false)
                                         }
                                     }}
                                 />
-                                <ButtonBase title='Save Name' sx={{ borderRadius: '50%' }}>
+                                <ButtonBase
+                                    title='Save Name'
+                                    aria-label='Save flow name'
+                                    onClick={submitFlowName}
+                                    sx={{ borderRadius: '50%' }}
+                                >
                                     <Avatar
                                         variant='rounded'
                                         sx={{
@@ -505,12 +520,16 @@ const CanvasHeader = ({ chatflow, isAgentCanvas, isAgentflowV2, handleSaveFlow, 
                                             }
                                         }}
                                         color='inherit'
-                                        onClick={submitFlowName}
                                     >
-                                        <IconCheck stroke={1.5} size='1.3rem' />
+                                        <IconCheck stroke={1.5} size='1.3rem' aria-hidden='true' />
                                     </Avatar>
                                 </ButtonBase>
-                                <ButtonBase title='Cancel' sx={{ borderRadius: '50%' }}>
+                                <ButtonBase
+                                    title='Cancel'
+                                    aria-label='Cancel editing flow name'
+                                    onClick={() => setEditingFlowName(false)}
+                                    sx={{ borderRadius: '50%' }}
+                                >
                                     <Avatar
                                         variant='rounded'
                                         sx={{
@@ -526,9 +545,8 @@ const CanvasHeader = ({ chatflow, isAgentCanvas, isAgentflowV2, handleSaveFlow, 
                                             }
                                         }}
                                         color='inherit'
-                                        onClick={() => setEditingFlowName(false)}
                                     >
-                                        <IconX stroke={1.5} size='1.3rem' />
+                                        <IconX stroke={1.5} size='1.3rem' aria-hidden='true' />
                                     </Avatar>
                                 </ButtonBase>
                             </Stack>

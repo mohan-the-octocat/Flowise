@@ -161,6 +161,14 @@ function GenerateFlowDialogComponent({ open, onClose, onGenerated }: GenerateFlo
             open={open}
             onClose={loading ? undefined : onClose}
             aria-labelledby='generate-flow-dialog-title'
+            PaperProps={{
+                sx: { maxWidth: 'calc(100vw - 24px)' }
+            }}
+            onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                    e.stopPropagation()
+                }
+            }}
         >
             <DialogTitle sx={{ fontSize: tokens.typography.fontSize.lg }} id='generate-flow-dialog-title'>
                 What would you like to build?
@@ -183,11 +191,12 @@ function GenerateFlowDialogComponent({ open, onClose, onGenerated }: GenerateFlo
                             <LinearProgress
                                 variant='determinate'
                                 value={progress}
+                                aria-label='Generation progress'
                                 sx={{
                                     height: 10,
                                     borderRadius: 5,
                                     '& .MuiLinearProgress-bar': {
-                                        background: 'linear-gradient(45deg, #FF6B6B 30%, #FF8E53 90%)',
+                                        background: 'linear-gradient(45deg, #c62828 30%, #bf360c 90%)',
                                         borderRadius: 5
                                     }
                                 }}
@@ -214,6 +223,7 @@ function GenerateFlowDialogComponent({ open, onClose, onGenerated }: GenerateFlo
                             disabled={loading}
                             value={prompt}
                             placeholder='Describe your agent here'
+                            inputProps={{ 'aria-label': 'Agentflow prompt' }}
                             onChange={(e) => {
                                 setPrompt(e.target.value)
                                 setError(null)
@@ -222,7 +232,7 @@ function GenerateFlowDialogComponent({ open, onClose, onGenerated }: GenerateFlo
 
                         <FormControl fullWidth sx={{ mt: 2 }}>
                             <InputLabel id='model-select-label'>
-                                Select model to generate agentflow <span style={{ color: 'red' }}>*</span>
+                                Select model to generate agentflow <span style={{ color: theme.palette.error.main }}>*</span>
                             </InputLabel>
                             <Select
                                 labelId='model-select-label'
@@ -237,7 +247,8 @@ function GenerateFlowDialogComponent({ open, onClose, onGenerated }: GenerateFlo
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                             <img
                                                 src={`${apiBaseUrl}/api/v1/node-icon/${model.name}`}
-                                                alt={model.label}
+                                                alt=''
+                                                aria-hidden='true'
                                                 style={{ width: 24, height: 24, borderRadius: '50%' }}
                                                 onError={(e) => {
                                                     ;(e.target as HTMLImageElement).style.display = 'none'
@@ -251,7 +262,7 @@ function GenerateFlowDialogComponent({ open, onClose, onGenerated }: GenerateFlo
                         </FormControl>
 
                         {error && (
-                            <Alert severity='error' sx={{ mt: 2 }}>
+                            <Alert severity='error' role='alert' sx={{ mt: 2 }}>
                                 {error}
                             </Alert>
                         )}
@@ -268,10 +279,11 @@ function GenerateFlowDialogComponent({ open, onClose, onGenerated }: GenerateFlo
                             variant='contained'
                             onClick={handleGenerate}
                             disabled={isGenerateDisabled}
-                            startIcon={<IconSparkles size={20} />}
+                            startIcon={<IconSparkles size={20} aria-hidden='true' />}
                             sx={{
-                                background: 'linear-gradient(45deg, #FF6B6B 30%, #FF8E53 90%)',
-                                '&:hover': { background: 'linear-gradient(45deg, #FF8E53 30%, #FF6B6B 90%)' },
+                                color: '#ffffff',
+                                background: 'linear-gradient(45deg, #b91c1c 30%, #c2410c 90%)',
+                                '&:hover': { background: 'linear-gradient(45deg, #991b1b 30%, #9a3412 90%)' },
                                 '&:disabled': {
                                     background: theme.palette.action.disabledBackground
                                 }

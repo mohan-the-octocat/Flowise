@@ -213,6 +213,7 @@ const AgentFlowNode = ({ data }) => {
                         <IconButton
                             size={'small'}
                             title='Duplicate'
+                            aria-label={`Duplicate ${data.label || data.name}`}
                             onClick={() => {
                                 duplicateNode(data.id)
                             }}
@@ -223,12 +224,13 @@ const AgentFlowNode = ({ data }) => {
                                 }
                             }}
                         >
-                            <IconCopy size={20} />
+                            <IconCopy size={20} aria-hidden='true' />
                         </IconButton>
                     )}
                     <IconButton
                         size={'small'}
                         title='Delete'
+                        aria-label={`Delete ${data.label || data.name}`}
                         onClick={() => {
                             deleteNode(data.id)
                         }}
@@ -239,11 +241,12 @@ const AgentFlowNode = ({ data }) => {
                             }
                         }}
                     >
-                        <IconTrash size={20} />
+                        <IconTrash size={20} aria-hidden='true' />
                     </IconButton>
                     <IconButton
                         size={'small'}
                         title='Info'
+                        aria-label={`Info for ${data.label || data.name}`}
                         onClick={() => {
                             setInfoDialogProps({ data })
                             setShowInfoDialog(true)
@@ -255,11 +258,17 @@ const AgentFlowNode = ({ data }) => {
                             }
                         }}
                     >
-                        <IconInfoCircle size={20} />
+                        <IconInfoCircle size={20} aria-hidden='true' />
                     </IconButton>
                 </ButtonGroup>
             </StyledNodeToolbar>
             <CardWrapper
+                data-node-id={data.id}
+                tabIndex={0}
+                role='group'
+                aria-label={`${data.label || data.name} (${data.type || 'agentflow node'})${data.status ? `, status ${data.status}` : ''}${
+                    data.selected ? ', selected' : ''
+                }`}
                 content={false}
                 sx={{
                     borderColor: getStateColor(),
@@ -277,9 +286,12 @@ const AgentFlowNode = ({ data }) => {
                 border={false}
             >
                 {data && data.status && (
-                    <Tooltip title={data.status === 'ERROR' ? data.error || 'Error' : ''}>
+                    <Tooltip title={data.status === 'ERROR' ? data.error || 'Error' : `Status: ${data.status}`}>
                         <Avatar
                             variant='rounded'
+                            tabIndex={0}
+                            role='img'
+                            aria-label={data.status === 'ERROR' ? `Status error: ${data.error || 'Error'}` : `Node status: ${data.status}`}
                             sx={{
                                 ...theme.typography.smallAvatar,
                                 borderRadius: '50%',
@@ -295,15 +307,15 @@ const AgentFlowNode = ({ data }) => {
                             }}
                         >
                             {data.status === 'INPROGRESS' ? (
-                                <IconLoader className='spin-animation' />
+                                <IconLoader className='spin-animation' aria-hidden='true' />
                             ) : data.status === 'ERROR' ? (
-                                <IconExclamationMark />
+                                <IconExclamationMark aria-hidden='true' />
                             ) : data.status === 'TERMINATED' ? (
-                                <CancelIcon sx={{ color: getStatusBackgroundColor(data.status) }} />
+                                <CancelIcon sx={{ color: getStatusBackgroundColor(data.status) }} aria-hidden='true' />
                             ) : data.status === 'STOPPED' ? (
-                                <StopCircleIcon sx={{ color: getStatusBackgroundColor(data.status) }} />
+                                <StopCircleIcon sx={{ color: getStatusBackgroundColor(data.status) }} aria-hidden='true' />
                             ) : (
-                                <IconCheck />
+                                <IconCheck aria-hidden='true' />
                             )}
                         </Avatar>
                     </Tooltip>
@@ -313,6 +325,9 @@ const AgentFlowNode = ({ data }) => {
                     <Tooltip placement='right-start' title={<span style={{ whiteSpace: 'pre-line' }}>{warningMessage}</span>}>
                         <Avatar
                             variant='rounded'
+                            tabIndex={0}
+                            role='img'
+                            aria-label={`Warning: ${warningMessage}`}
                             sx={{
                                 ...theme.typography.smallAvatar,
                                 borderRadius: '50%',
@@ -322,7 +337,7 @@ const AgentFlowNode = ({ data }) => {
                                 left: -10
                             }}
                         >
-                            <IconAlertCircleFilled color='orange' />
+                            <IconAlertCircleFilled color='orange' aria-hidden='true' />
                         </Avatar>
                     </Tooltip>
                 )}

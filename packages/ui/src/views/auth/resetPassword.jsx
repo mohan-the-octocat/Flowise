@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -35,31 +35,42 @@ const ResetPasswordPage = () => {
     const enqueueSnackbar = (...args) => dispatch(enqueueSnackbarAction(...args))
     const closeSnackbar = (...args) => dispatch(closeSnackbarAction(...args))
 
+    const formId = useId()
+    const emailId = `${formId}-email`
+    const tokenId = `${formId}-reset-token`
+    const tokenHintId = `${formId}-reset-token-hint`
+    const passwordId = `${formId}-new-password`
+    const passwordHintId = `${formId}-new-password-hint`
+    const confirmPasswordId = `${formId}-confirm-password`
+    const confirmPasswordHintId = `${formId}-confirm-password-hint`
+
     const emailInput = {
         label: 'Email',
         name: 'email',
         type: 'email',
-        placeholder: 'user@company.com'
+        placeholder: 'user@company.com',
+        autoComplete: 'email',
+        required: true
     }
 
     const passwordInput = {
-        label: 'Password',
+        label: 'New Password',
         name: 'password',
         type: 'password',
-        placeholder: '********'
+        placeholder: '********',
+        autoComplete: 'new-password',
+        required: true,
+        enablePasswordToggle: true
     }
 
     const confirmPasswordInput = {
         label: 'Confirm Password',
         name: 'confirmPassword',
         type: 'password',
-        placeholder: '********'
-    }
-
-    const resetPasswordInput = {
-        label: 'Reset Token',
-        name: 'resetToken',
-        type: 'text'
+        placeholder: '********',
+        autoComplete: 'new-password',
+        required: true,
+        enablePasswordToggle: true
     }
 
     const [params] = useSearchParams()
@@ -117,8 +128,8 @@ const ResetPasswordPage = () => {
                         key: new Date().getTime() + Math.random(),
                         variant: 'success',
                         action: (key) => (
-                            <Button style={{ color: 'white' }} onClick={() => closeSnackbar(key)}>
-                                <IconX />
+                            <Button aria-label='Dismiss notification' style={{ color: 'white' }} onClick={() => closeSnackbar(key)}>
+                                <IconX aria-hidden='true' />
                             </Button>
                         )
                     }
@@ -139,8 +150,8 @@ const ResetPasswordPage = () => {
                     variant: 'error',
                     persist: true,
                     action: (key) => (
-                        <Button style={{ color: 'white' }} onClick={() => closeSnackbar(key)}>
-                            <IconX />
+                        <Button aria-label='Dismiss notification' style={{ color: 'white' }} onClick={() => closeSnackbar(key)}>
+                            <IconX aria-hidden='true' />
                         </Button>
                     )
                 }
@@ -156,9 +167,9 @@ const ResetPasswordPage = () => {
     return (
         <>
             <MainCard>
-                <Stack flexDirection='column' sx={{ maxWidth: '480px', gap: 3 }}>
+                <Stack flexDirection='column' sx={{ width: '100%', maxWidth: '480px', gap: 3 }}>
                     {authErrors && authErrors.length > 0 && (
-                        <Alert icon={<IconExclamationCircle />} variant='filled' severity='error'>
+                        <Alert role='alert' icon={<IconExclamationCircle aria-hidden='true' />} variant='filled' severity='error'>
                             <ul style={{ margin: 0 }}>
                                 {authErrors.map((msg, key) => (
                                     <li key={key}>{msg}</li>
@@ -167,13 +178,13 @@ const ResetPasswordPage = () => {
                         </Alert>
                     )}
                     {authRateLimitError && (
-                        <Alert icon={<IconExclamationCircle />} variant='filled' severity='error'>
+                        <Alert role='alert' icon={<IconExclamationCircle aria-hidden='true' />} variant='filled' severity='error'>
                             {authRateLimitError}
                         </Alert>
                     )}
                     <Stack sx={{ gap: 1 }}>
                         <Typography variant='h1'>Reset Password</Typography>
-                        <Typography variant='body2' sx={{ color: theme.palette.grey[600] }}>
+                        <Typography variant='body2' sx={{ color: theme.palette.text.secondary }}>
                             <Link style={{ color: theme.palette.primary.main }} to='/signin'>
                                 Back to Login
                             </Link>
@@ -184,56 +195,78 @@ const ResetPasswordPage = () => {
                         <Stack sx={{ width: '100%', flexDirection: 'column', alignItems: 'left', justifyContent: 'center', gap: 2 }}>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Email<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={emailId}>
+                                        Email
+                                        <span aria-hidden='true' style={{ color: theme.palette.error.main }}>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
-                                    <Typography align='left'></Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={emailId}
                                     inputParam={emailInput}
                                     onChange={(newValue) => setEmailVal(newValue)}
                                     value={emailVal}
                                     showDialog={false}
+                                    autoComplete='email'
+                                    required
+                                    ariaInvalid={authErrors.length > 0}
                                 />
                             </Box>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Reset Token<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={tokenId}>
+                                        Reset Token
+                                        <span aria-hidden='true' style={{ color: theme.palette.error.main }}>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <OutlinedInput
+                                    id={tokenId}
+                                    name='resetToken'
                                     fullWidth
-                                    type='string'
+                                    type='text'
                                     placeholder='Paste in the reset token.'
                                     multiline={true}
                                     rows={3}
-                                    inputParam={resetPasswordInput}
+                                    required
+                                    inputProps={{
+                                        'aria-describedby': tokenHintId,
+                                        'aria-invalid': authErrors.length > 0 ? 'true' : undefined
+                                    }}
                                     onChange={(e) => setTokenVal(e.target.value)}
                                     value={tokenVal}
                                     sx={{ mt: '8px' }}
                                 />
-                                <Typography variant='caption'>
+                                <Typography id={tokenHintId} variant='caption'>
                                     <i>Please copy the token you received in your email.</i>
                                 </Typography>
                             </Box>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        New Password<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={passwordId}>
+                                        New Password
+                                        <span aria-hidden='true' style={{ color: theme.palette.error.main }}>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
-                                    <Typography align='left'></Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={passwordId}
                                     inputParam={passwordInput}
                                     onChange={(newValue) => setNewPasswordVal(newValue)}
                                     value={newPasswordVal}
                                     showDialog={false}
+                                    autoComplete='new-password'
+                                    required
+                                    ariaInvalid={authErrors.length > 0}
+                                    ariaDescribedBy={passwordHintId}
                                 />
-                                <Typography variant='caption'>
+                                <Typography id={passwordHintId} variant='caption'>
                                     <i>
                                         Password must be at least 8 characters long and contain at least one lowercase letter, one uppercase
                                         letter, one digit, and one special character.
@@ -242,18 +275,26 @@ const ResetPasswordPage = () => {
                             </Box>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Confirm Password<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={confirmPasswordId}>
+                                        Confirm Password
+                                        <span aria-hidden='true' style={{ color: theme.palette.error.main }}>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={confirmPasswordId}
                                     inputParam={confirmPasswordInput}
                                     onChange={(newValue) => setConfirmPasswordVal(newValue)}
                                     value={confirmPasswordVal}
                                     showDialog={false}
+                                    autoComplete='new-password'
+                                    required
+                                    ariaInvalid={authErrors.length > 0}
+                                    ariaDescribedBy={confirmPasswordHintId}
                                 />
-                                <Typography variant='caption'>
+                                <Typography id={confirmPasswordHintId} variant='caption'>
                                     <i>Confirm your new password. Must match the password typed above.</i>
                                 </Typography>
                             </Box>

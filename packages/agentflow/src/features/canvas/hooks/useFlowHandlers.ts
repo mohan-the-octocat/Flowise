@@ -87,8 +87,8 @@ export function useFlowHandlers({
                     isHumanInput: sourceName === 'humanInputAgentflow'
                 }
             }
-            // Use functional updater to avoid stale edge state from rapid sequential connections
-            let updatedEdges: FlowEdge[] = []
+            // Compute updated edges immediately so onFlowChange receives accurate state under React 18 batching
+            let updatedEdges: FlowEdge[] = addEdge(newEdge, edges) as FlowEdge[]
             setLocalEdges((currentEdges) => {
                 updatedEdges = addEdge(newEdge, currentEdges) as FlowEdge[]
                 return updatedEdges
@@ -189,8 +189,8 @@ export function useFlowHandlers({
                 data: { ...initializedData, label: newLabel }
             }
 
-            // Use functional updater to avoid stale node state from rapid sequential additions
-            let updatedNodes: FlowNode[] = []
+            // Compute updated nodes immediately so onFlowChange receives accurate state under React 18 batching
+            let updatedNodes: FlowNode[] = [...nodes, newNode]
             setLocalNodes((currentNodes) => {
                 updatedNodes = [...currentNodes, newNode]
                 return updatedNodes
@@ -203,6 +203,8 @@ export function useFlowHandlers({
                 edges,
                 viewport: getViewport()
             })
+
+            return newNode
         },
         [availableNodes, nodes, edges, setLocalNodes, setDirty, getViewport, onConstraintViolation]
     )

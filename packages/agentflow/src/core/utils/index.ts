@@ -15,3 +15,13 @@ export { getDefinedStateKeys, getUpstreamNodes } from './variableUtils'
 
 // Node version detection and upgrade utilities
 export { getNodeVersionWarning, isNodeOutdated, upgradeNodeData } from './nodeVersionUtils'
+
+// Keyboard canvas authoring guard and geometry utilities
+export {
+    canExecuteCanvasKeyboardMutation,
+    computeArrowNudgeDelta,
+    computeStaggeredPosition,
+    EDITABLE_OR_OVERLAY_SELECTOR,
+    isEditableOrOverlayTarget,
+    type KeyboardMutationGuardInput
+} from './keyboardCanvas'

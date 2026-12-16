@@ -6,7 +6,22 @@ import { IconEye, IconEyeOff } from '@tabler/icons-react'
 import SelectVariable from '@/ui-component/json/SelectVariable'
 import { getAvailableNodesForVariable } from '@/utils/genericHelper'
 
-export const Input = ({ inputParam, value, nodes, edges, nodeId, onChange, onBlur, disabled = false }) => {
+export const Input = ({
+    inputParam,
+    value,
+    nodes,
+    edges,
+    nodeId,
+    onChange,
+    onBlur,
+    disabled = false,
+    id,
+    autoComplete,
+    required,
+    ariaInvalid,
+    ariaDescribedBy,
+    ariaLabel
+}) => {
     const theme = useTheme()
     const [myValue, setMyValue] = useState(value ?? '')
     const [anchorEl, setAnchorEl] = useState(null)
@@ -18,6 +33,10 @@ export const Input = ({ inputParam, value, nodes, edges, nodeId, onChange, onBlu
 
     const openPopOver = Boolean(anchorEl)
     const hasPasswordToggle = (inputParam?.type === 'password' || inputParam?.type === 'url') && !!inputParam?.enablePasswordToggle
+    const resolvedId = id || inputParam?.id || inputParam?.name
+    const resolvedAutoComplete = autoComplete ?? inputParam?.autoComplete
+    const resolvedRequired = required ?? inputParam?.required
+    const resolvedAriaLabel = ariaLabel ?? inputParam?.ariaLabel ?? (!id ? inputParam?.label || inputParam?.name : undefined)
 
     const handleClosePopOver = () => {
         setAnchorEl(null)
@@ -84,7 +103,7 @@ export const Input = ({ inputParam, value, nodes, edges, nodeId, onChange, onBlu
             {inputParam.name === 'note' ? (
                 <FormControl sx={{ width: '100%', height: 'auto' }} size='small'>
                     <InputBase
-                        id={nodeId}
+                        id={id || nodeId}
                         size='small'
                         disabled={disabled}
                         type={getInputType(inputParam.type)}
@@ -102,6 +121,7 @@ export const Input = ({ inputParam, value, nodes, edges, nodeId, onChange, onBlu
                         }}
                         inputProps={{
                             step: inputParam.step ?? 1,
+                            'aria-label': resolvedAriaLabel || 'Sticky note text',
                             style: {
                                 border: 'none',
                                 background: 'none',
@@ -121,11 +141,14 @@ export const Input = ({ inputParam, value, nodes, edges, nodeId, onChange, onBlu
                     />
                 </FormControl>
             ) : (
-                <FormControl sx={{ mt: 1, width: '100%' }} size='small'>
+                <FormControl sx={{ mt: 1, width: '100%' }} size='small' error={Boolean(ariaInvalid)}>
                     <OutlinedInput
-                        id={inputParam.name}
+                        id={resolvedId}
                         size='small'
                         disabled={disabled}
+                        required={Boolean(resolvedRequired)}
+                        error={Boolean(ariaInvalid)}
+                        autoComplete={resolvedAutoComplete}
                         type={hasPasswordToggle ? (isPasswordVisible ? 'text' : 'password') : getInputType(inputParam.type)}
                         placeholder={inputParam.placeholder}
                         multiline={!!inputParam.rows}
@@ -142,6 +165,10 @@ export const Input = ({ inputParam, value, nodes, edges, nodeId, onChange, onBlu
                         }}
                         inputProps={{
                             step: inputParam.step ?? 1,
+                            'aria-label': resolvedAriaLabel,
+                            'aria-required': resolvedRequired ? 'true' : undefined,
+                            'aria-invalid': ariaInvalid ? 'true' : undefined,
+                            'aria-describedby': ariaDescribedBy || undefined,
                             style: {
                                 height: inputParam.rows ? '90px' : 'inherit'
                             }
@@ -150,12 +177,22 @@ export const Input = ({ inputParam, value, nodes, edges, nodeId, onChange, onBlu
                             hasPasswordToggle ? (
                                 <InputAdornment position='end'>
                                     <IconButton
+                                        type='button'
                                         edge='end'
                                         onClick={handleTogglePasswordVisibility}
                                         onMouseDown={(e) => e.preventDefault()}
-                                        aria-label={isPasswordVisible ? 'Hide' : 'Show'}
+                                        aria-pressed={isPasswordVisible}
+                                        aria-label={
+                                            isPasswordVisible
+                                                ? `Hide ${inputParam.label || 'password'}`
+                                                : `Show ${inputParam.label || 'password'}`
+                                        }
                                     >
-                                        {isPasswordVisible ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+                                        {isPasswordVisible ? (
+                                            <IconEyeOff size={18} aria-hidden='true' />
+                                        ) : (
+                                            <IconEye size={18} aria-hidden='true' />
+                                        )}
                                     </IconButton>
                                 </InputAdornment>
                             ) : undefined
@@ -205,5 +242,11 @@ Input.propTypes = {
     disabled: PropTypes.bool,
     nodes: PropTypes.array,
     edges: PropTypes.array,
-    nodeId: PropTypes.string
+    nodeId: PropTypes.string,
+    id: PropTypes.string,
+    autoComplete: PropTypes.string,
+    required: PropTypes.bool,
+    ariaInvalid: PropTypes.bool,
+    ariaDescribedBy: PropTypes.string,
+    ariaLabel: PropTypes.string
 }

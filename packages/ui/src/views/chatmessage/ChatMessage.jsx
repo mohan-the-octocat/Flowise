@@ -87,6 +87,8 @@ import { enqueueSnackbar as enqueueSnackbarAction, closeSnackbar as closeSnackba
 // Utils
 import { isValidURL, removeDuplicateURL, setLocalStorageChatflow, getLocalStorageChatflow } from '@/utils/genericHelper'
 import useNotifier from '@/utils/useNotifier'
+import { useStreamingAnnouncer } from '@/utils/streamingAnnouncer'
+import AccessibleAudioPlayer from '@/ui-component/extended/AccessibleAudioPlayer'
 import FollowUpPromptsCard from '@/ui-component/cards/FollowUpPromptsCard'
 
 // History
@@ -218,6 +220,10 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
     const [inputHistory] = useState(new ChatInputHistory(10))
 
     const inputRef = useRef(null)
+    const feedbackInputRef = useRef(null)
+    const streamTurnIdRef = useRef(null)
+    const streamTextRef = useRef('')
+    const { politeMessage, alertMessage, startStream, completeStream, abortStream, errorStream } = useStreamingAnnouncer()
     const getChatmessageApi = useApi(chatmessageApi.getInternalChatmessageFromChatflow)
     const getAllExecutionsApi = useApi(executionsApi.getAllExecutions)
     const getIsChatflowStreamingApi = useApi(chatflowsApi.getIsChatflowStreaming)
@@ -812,6 +818,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
     }
 
     const abortMessage = () => {
+        abortStream()
         setIsMessageStopping(false)
         setMessages((prevMessages) => {
             let allMessages = [...cloneDeep(prevMessages)]
@@ -832,8 +839,8 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                 key: new Date().getTime() + Math.random(),
                 variant: 'success',
                 action: (key) => (
-                    <Button style={{ color: 'white' }} onClick={() => closeSnackbar(key)}>
-                        <IconX />
+                    <Button style={{ color: 'white' }} aria-label='Dismiss notification' onClick={() => closeSnackbar(key)}>
+                        <IconX aria-hidden='true' />
                     </Button>
                 )
             }
@@ -842,6 +849,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
 
     const handleError = (message = 'Oops! There seems to be an error. Please try again.') => {
         message = message.replace(`Unable to parse JSON response from chat agent.\n\n`, '')
+        errorStream(message)
         setMessages((prevMessages) => [...prevMessages, { message, type: 'apiMessage' }])
         setLoading(false)
         setUserInput('')
@@ -1121,6 +1129,8 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
         const chatId = params.chatId
         const input = params.question
         params.streaming = true
+        streamTurnIdRef.current = uuidv4()
+        streamTextRef.current = ''
         await fetchEventSource(`${baseURL}/api/v1/internal-prediction/${chatflowid}`, {
             openWhenHidden: true,
             method: 'POST',
@@ -1138,9 +1148,13 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                 const payload = JSON.parse(ev.data)
                 switch (payload.event) {
                     case 'start':
+                        startStream(streamTurnIdRef.current)
                         setMessages((prevMessages) => [...prevMessages, { message: '', type: 'apiMessage' }])
                         break
                     case 'token':
+                        if (typeof payload.data === 'string') {
+                            streamTextRef.current += payload.data
+                        }
                         updateLastMessage(payload.data)
                         break
                     case 'sourceDocuments':
@@ -1183,6 +1197,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                         updateMetadata(payload.data, input)
                         break
                     case 'error':
+                        errorStream(typeof payload.data === 'string' ? payload.data : 'Streaming error')
                         updateErrorMessage(payload.data)
                         break
                     case 'abort':
@@ -1202,6 +1217,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                         handleTTSAbort(payload.data)
                         break
                     case 'end':
+                        completeStream(streamTextRef.current)
                         cleanupCalledTools()
                         finalizeThinking()
                         setLocalStorageChatflow(chatflowid, chatId)
@@ -1215,6 +1231,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
             },
             async onerror(err) {
                 console.error('EventSource Error: ', err)
+                errorStream(err?.message || 'Connection lost while streaming response')
                 closeResponse()
                 throw err
             }
@@ -2197,7 +2214,12 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                     variant='outlined'
                 >
                     <CardMedia component='audio' sx={{ color: 'transparent' }} controls src={item.data} />
-                    <IconButton disabled={getInputDisabled()} onClick={() => handleDeletePreview(item)} size='small'>
+                    <IconButton
+                        aria-label='Remove audio attachment'
+                        disabled={getInputDisabled()}
+                        onClick={() => handleDeletePreview(item)}
+                        size='small'
+                    >
                         <IconTrash size={20} color='white' />
                     </IconButton>
                 </Card>
@@ -2227,17 +2249,17 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                         flex: '0 0 auto'
                     }}
                 >
-                    <CardMedia component='img' image={item.data} sx={{ height: 64 }} alt={'preview'} style={messageImageStyle} />
+                    <CardMedia
+                        component='img'
+                        image={item.data}
+                        sx={{ height: 64 }}
+                        alt={item.name ? `Uploaded image: ${item.name}` : 'Uploaded image attachment'}
+                        style={messageImageStyle}
+                    />
                 </Card>
             )
         } else if (item?.mime?.startsWith('audio/')) {
-            return (
-                /* eslint-disable jsx-a11y/media-has-caption */
-                <audio controls='controls'>
-                    Your browser does not support the &lt;audio&gt; tag.
-                    <source src={item.data} type={item.mime} />
-                </audio>
-            )
+            return <AccessibleAudioPlayer key={index} src={item.data} mimeType={item.mime} transcript={item.transcript} title={item.name} />
         } else {
             return (
                 <Card
@@ -2858,6 +2880,9 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                                                 >
                                                     {isTTSEnabled && (
                                                         <IconButton
+                                                            aria-label={
+                                                                isTTSPlaying[message.id] ? 'Stop audio playback' : 'Play message audio'
+                                                            }
                                                             size='small'
                                                             onClick={() =>
                                                                 isTTSPlaying[message.id]
@@ -3005,12 +3030,12 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                                     {isLoadingRecording && <Typography ml={1.5}>Sending...</Typography>}
                                 </div>
                                 <div className='recording-control-buttons-container'>
-                                    <IconButton onClick={onRecordingCancelled} size='small'>
+                                    <IconButton aria-label='Cancel voice recording' onClick={onRecordingCancelled} size='small'>
                                         <IconX
                                             color={loading || !chatflowid ? '#9e9e9e' : customization.isDarkMode ? 'white' : '#1e88e5'}
                                         />
                                     </IconButton>
-                                    <IconButton onClick={onRecordingStopped} size='small'>
+                                    <IconButton aria-label='Send voice recording' onClick={onRecordingStopped} size='small'>
                                         <IconSend
                                             color={loading || !chatflowid ? '#9e9e9e' : customization.isDarkMode ? 'white' : '#1e88e5'}
                                         />
@@ -3030,6 +3055,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                             onKeyDown={handleEnter}
                             id='userInput'
                             name='userInput'
+                            inputProps={{ 'aria-label': 'Chat message input' }}
                             placeholder={loading ? 'Waiting for response...' : 'Type your question...'}
                             value={userInput}
                             onChange={onChange}
@@ -3040,6 +3066,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                                     {isChatFlowAvailableForImageUploads && !isChatFlowAvailableForFileUploads && (
                                         <InputAdornment position='start' sx={{ ml: 2 }}>
                                             <IconButton
+                                                aria-label='Upload image'
                                                 onClick={handleImageUploadClick}
                                                 type='button'
                                                 disabled={getInputDisabled()}
@@ -3054,6 +3081,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                                     {!isChatFlowAvailableForImageUploads && isChatFlowAvailableForFileUploads && (
                                         <InputAdornment position='start' sx={{ ml: 2 }}>
                                             <IconButton
+                                                aria-label='Upload file'
                                                 onClick={handleFileUploadClick}
                                                 type='button'
                                                 disabled={getInputDisabled()}
@@ -3068,6 +3096,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                                     {isChatFlowAvailableForImageUploads && isChatFlowAvailableForFileUploads && (
                                         <InputAdornment position='start' sx={{ ml: 2 }}>
                                             <IconButton
+                                                aria-label='Upload image'
                                                 onClick={handleImageUploadClick}
                                                 type='button'
                                                 disabled={getInputDisabled()}
@@ -3078,6 +3107,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                                                 />
                                             </IconButton>
                                             <IconButton
+                                                aria-label='Upload file'
                                                 sx={{ ml: 0 }}
                                                 onClick={handleFileUploadClick}
                                                 type='button'
@@ -3098,6 +3128,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                                     {isChatFlowAvailableForSpeech && (
                                         <InputAdornment position='end'>
                                             <IconButton
+                                                aria-label='Start voice recording'
                                                 onClick={() => onMicrophonePressed()}
                                                 type='button'
                                                 disabled={getInputDisabled()}
@@ -3112,7 +3143,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                                     )}
                                     {!isAgentCanvas && (
                                         <InputAdornment position='end' sx={{ paddingRight: '15px' }}>
-                                            <IconButton type='submit' disabled={getInputDisabled()} edge='end'>
+                                            <IconButton aria-label='Send message' type='submit' disabled={getInputDisabled()} edge='end'>
                                                 {loading ? (
                                                     <div>
                                                         <CircularProgress color='inherit' size={20} />
@@ -3132,7 +3163,12 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                                         <>
                                             {!loading && (
                                                 <InputAdornment position='end' sx={{ paddingRight: '15px' }}>
-                                                    <IconButton type='submit' disabled={getInputDisabled()} edge='end'>
+                                                    <IconButton
+                                                        aria-label='Send message'
+                                                        type='submit'
+                                                        disabled={getInputDisabled()}
+                                                        edge='end'
+                                                    >
                                                         <IconSend
                                                             color={
                                                                 getInputDisabled()
@@ -3148,6 +3184,7 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                                             {loading && (
                                                 <InputAdornment position='end' sx={{ padding: '15px', mr: 1 }}>
                                                     <IconButton
+                                                        aria-label={isMessageStopping ? 'Stopping response' : 'Stop response'}
                                                         edge='end'
                                                         title={isMessageStopping ? 'Stopping...' : 'Stop'}
                                                         style={{ border: !isMessageStopping ? '2px solid red' : 'none' }}
@@ -3198,21 +3235,45 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                 onCancel={() => setShowFeedbackContentDialog(false)}
                 onConfirm={submitFeedbackContent}
             />
+            <div className='sr-only' role='status' aria-live='polite' aria-atomic='true' data-testid='chat-stream-status'>
+                {politeMessage}
+            </div>
+            <div className='sr-only' role='alert' aria-atomic='true' data-testid='chat-stream-alert'>
+                {alertMessage}
+            </div>
             <Dialog
                 maxWidth='md'
                 fullWidth
                 open={openFeedbackDialog}
+                aria-labelledby='chat-feedback-dialog-title'
+                PaperProps={{
+                    sx: {
+                        maxWidth: 'calc(100vw - 24px)',
+                        m: { xs: 1.5, sm: 4 }
+                    }
+                }}
+                TransitionProps={{
+                    onEntered: () => {
+                        feedbackInputRef.current?.focus()
+                    }
+                }}
+                onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                        e.stopPropagation()
+                    }
+                }}
                 onClose={() => {
                     setOpenFeedbackDialog(false)
                     setPendingActionData(null)
                     setFeedback('')
                 }}
             >
-                <DialogTitle variant='h5'>Provide Feedback</DialogTitle>
+                <DialogTitle id='chat-feedback-dialog-title' variant='h5'>
+                    Provide Feedback
+                </DialogTitle>
                 <DialogContent>
                     <TextField
-                        // eslint-disable-next-line
-                        autoFocus
+                        inputRef={feedbackInputRef}
                         margin='dense'
                         label='Feedback'
                         fullWidth
@@ -3223,7 +3284,15 @@ const ChatMessage = ({ open, chatflowid, isAgentCanvas, isDialog, previews, setP
                     />
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleSubmitFeedback}>Cancel</Button>
+                    <Button
+                        onClick={() => {
+                            setOpenFeedbackDialog(false)
+                            setPendingActionData(null)
+                            setFeedback('')
+                        }}
+                    >
+                        Cancel
+                    </Button>
                     <Button onClick={handleSubmitFeedback} variant='contained'>
                         Submit
                     </Button>

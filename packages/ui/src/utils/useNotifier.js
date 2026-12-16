@@ -31,10 +31,20 @@ const useNotifier = () => {
             // do nothing if snackbar is already displayed
             if (displayed.includes(key)) return
 
+            // Map variant to WCAG 4.1.3 live region semantics
+            const isAlertVariant = options.variant === 'error' || options.variant === 'warning'
+            const liveRegionProps = isAlertVariant
+                ? { role: 'alert', 'aria-live': 'assertive', 'aria-atomic': 'true' }
+                : { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }
+
             // display snackbar using notistack
             enqueueSnackbar(message, {
                 key,
                 ...options,
+                ContentProps: {
+                    ...liveRegionProps,
+                    ...(options.ContentProps || {})
+                },
                 onClose: (event, reason, myKey) => {
                     if (options.onClose) {
                         options.onClose(event, reason, myKey)

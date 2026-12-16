@@ -9,6 +9,7 @@ import {
     ClickAwayListener,
     Divider,
     Fade,
+    IconButton,
     InputAdornment,
     List,
     OutlinedInput,
@@ -23,6 +24,7 @@ import { IconMinus, IconPlus, IconSearch, IconX } from '@tabler/icons-react'
 import { MainCard } from '@/atoms'
 import { tokens } from '@/core/theme/tokens'
 import type { NodeDataSchema } from '@/core/types'
+import { useReducedMotion } from '@/infrastructure/hooks'
 import { useApiContext } from '@/infrastructure/store'
 
 import { NodeListItem } from './NodeListItem'
@@ -45,6 +47,7 @@ export interface AddNodesDrawerProps {
 function AddNodesDrawerComponent({ nodes, onDragStart, onNodeClick }: AddNodesDrawerProps) {
     const theme = useTheme()
     const { apiBaseUrl } = useApiContext()
+    const prefersReducedMotion = useReducedMotion()
 
     const [searchValue, setSearchValue] = useState('')
     const [filteredNodes, setFilteredNodes] = useState<Record<string, NodeDataSchema[]>>({})
@@ -146,6 +149,9 @@ function AddNodesDrawerComponent({ nodes, onDragStart, onNodeClick }: AddNodesDr
                 size='small'
                 color='primary'
                 aria-label='add'
+                aria-expanded={open}
+                aria-controls='add-nodes-popper'
+                data-testid='add-nodes-button'
                 title='Add Node'
                 onClick={handleToggle}
                 sx={{
@@ -155,10 +161,11 @@ function AddNodesDrawerComponent({ nodes, onDragStart, onNodeClick }: AddNodesDr
                     zIndex: tokens.zIndex.canvasButton
                 }}
             >
-                {open ? <IconMinus /> : <IconPlus />}
+                {open ? <IconMinus aria-hidden='true' /> : <IconPlus aria-hidden='true' />}
             </StyledFab>
 
             <Popper
+                id='add-nodes-popper'
                 placement='bottom-end'
                 open={open}
                 anchorEl={anchorRef.current}
@@ -178,13 +185,20 @@ function AddNodesDrawerComponent({ nodes, onDragStart, onNodeClick }: AddNodesDr
                 sx={{ zIndex: tokens.zIndex.canvasPanel }}
             >
                 {({ TransitionProps }) => (
-                    <Fade {...TransitionProps} timeout={200}>
+                    <Fade {...TransitionProps} timeout={prefersReducedMotion ? 0 : 200}>
                         <Paper
                             ref={paperRef}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Escape') {
+                                    e.stopPropagation()
+                                    setOpen(false)
+                                }
+                            }}
                             sx={{
                                 display: 'flex',
                                 flexDirection: 'column',
                                 maxHeight: drawerMaxHeight,
+                                maxWidth: 'calc(100vw - 24px)',
                                 overflow: 'hidden'
                             }}
                         >
@@ -200,6 +214,9 @@ function AddNodesDrawerComponent({ nodes, onDragStart, onNodeClick }: AddNodesDr
                                         <Stack>
                                             <Typography variant='h4'>Add Nodes</Typography>
                                         </Stack>
+                                        <span id='search-helper-text' className='sr-only'>
+                                            Filter available nodes by name or category
+                                        </span>
                                         <OutlinedInput
                                             sx={{ width: '100%', pr: 2, pl: 2, my: 2 }}
                                             id='input-search-node'
@@ -208,24 +225,31 @@ function AddNodesDrawerComponent({ nodes, onDragStart, onNodeClick }: AddNodesDr
                                             placeholder='Search nodes'
                                             startAdornment={
                                                 <InputAdornment position='start'>
-                                                    <IconSearch stroke={1.5} size='1rem' color={theme.palette.grey[500]} />
+                                                    <IconSearch
+                                                        stroke={1.5}
+                                                        size='1rem'
+                                                        color={theme.palette.text.secondary}
+                                                        aria-hidden='true'
+                                                    />
                                                 </InputAdornment>
                                             }
                                             endAdornment={
                                                 searchValue && (
-                                                    <InputAdornment
-                                                        position='end'
-                                                        sx={{
-                                                            cursor: 'pointer',
-                                                            color: theme.palette.grey[500],
-                                                            '&:hover': {
-                                                                color: theme.palette.text.primary
-                                                            }
-                                                        }}
-                                                        onClick={handleClearSearch}
-                                                        title='Clear Search'
-                                                    >
-                                                        <IconX stroke={1.5} size='1rem' />
+                                                    <InputAdornment position='end'>
+                                                        <IconButton
+                                                            size='small'
+                                                            aria-label='Clear Search'
+                                                            title='Clear Search'
+                                                            onClick={handleClearSearch}
+                                                            sx={{
+                                                                color: theme.palette.text.secondary,
+                                                                '&:hover': {
+                                                                    color: theme.palette.text.primary
+                                                                }
+                                                            }}
+                                                        >
+                                                            <IconX stroke={1.5} size='1rem' aria-hidden='true' />
+                                                        </IconButton>
                                                     </InputAdornment>
                                                 )
                                             }
@@ -247,6 +271,7 @@ function AddNodesDrawerComponent({ nodes, onDragStart, onNodeClick }: AddNodesDr
                                     >
                                         <Box sx={{ p: 2, pt: 0 }}>
                                             <List
+                                                component='div'
                                                 sx={{
                                                     width: '100%',
                                                     maxWidth: 370,

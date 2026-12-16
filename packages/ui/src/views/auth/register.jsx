@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { z } from 'zod/v3'
 
@@ -67,38 +67,54 @@ const RegisterPage = () => {
     useNotifier()
     const { isEnterpriseLicensed, isCloud, isOpenSource } = useConfig()
 
+    const formId = useId()
+    const usernameId = `${formId}-username`
+    const usernameHintId = `${formId}-username-hint`
+    const emailId = `${formId}-email`
+    const emailHintId = `${formId}-email-hint`
+    const inviteCodeId = `${formId}-invite-code`
+    const inviteCodeHintId = `${formId}-invite-code-hint`
+    const passwordId = `${formId}-password`
+    const passwordHintId = `${formId}-password-hint`
+    const confirmPasswordId = `${formId}-confirm-password`
+    const confirmPasswordHintId = `${formId}-confirm-password-hint`
+
     const usernameInput = {
-        label: 'Username',
+        label: 'Full Name',
         name: 'username',
         type: 'text',
-        placeholder: 'John Doe'
+        placeholder: 'John Doe',
+        autoComplete: 'name',
+        required: true
     }
 
     const passwordInput = {
         label: 'Password',
         name: 'password',
         type: 'password',
-        placeholder: '********'
+        placeholder: '********',
+        autoComplete: 'new-password',
+        required: true,
+        enablePasswordToggle: true
     }
 
     const confirmPasswordInput = {
         label: 'Confirm Password',
         name: 'confirmPassword',
         type: 'password',
-        placeholder: '********'
+        placeholder: '********',
+        autoComplete: 'new-password',
+        required: true,
+        enablePasswordToggle: true
     }
 
     const emailInput = {
-        label: 'EMail',
+        label: 'Email',
         name: 'email',
         type: 'email',
-        placeholder: 'user@company.com'
-    }
-
-    const inviteCodeInput = {
-        label: 'Invite Code',
-        name: 'inviteCode',
-        type: 'text'
+        placeholder: 'user@company.com',
+        autoComplete: 'email',
+        required: true
     }
 
     const [params] = useSearchParams()
@@ -262,12 +278,12 @@ const RegisterPage = () => {
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    padding: '24px'
+                    padding: { xs: '16px', sm: '24px' }
                 }}
             >
-                <Stack flexDirection='column' sx={{ width: '480px', gap: 3 }}>
+                <Stack flexDirection='column' sx={{ width: '100%', maxWidth: '480px', gap: 3 }}>
                     {authError && (
-                        <Alert icon={<IconExclamationCircle />} variant='filled' severity='error'>
+                        <Alert role='alert' icon={<IconExclamationCircle aria-hidden='true' />} variant='filled' severity='error'>
                             {authError.split(', ').length > 0 ? (
                                 <List dense sx={{ py: 0 }}>
                                     {authError.split(', ').map((error, index) => (
@@ -280,18 +296,18 @@ const RegisterPage = () => {
                         </Alert>
                     )}
                     {authRateLimitError && (
-                        <Alert icon={<IconExclamationCircle />} variant='filled' severity='error'>
+                        <Alert role='alert' icon={<IconExclamationCircle aria-hidden='true' />} variant='filled' severity='error'>
                             {authRateLimitError}
                         </Alert>
                     )}
                     {successMsg && (
-                        <Alert icon={<IconCircleCheck />} variant='filled' severity='success'>
+                        <Alert role='status' icon={<IconCircleCheck aria-hidden='true' />} variant='filled' severity='success'>
                             {successMsg}
                         </Alert>
                     )}
                     <Stack sx={{ gap: 1 }}>
                         <Typography variant='h1'>Sign Up</Typography>
-                        <Typography variant='body2' sx={{ color: theme.palette.grey[600] }}>
+                        <Typography variant='body2' sx={{ color: theme.palette.text.secondary }}>
                             Already have an account?{' '}
                             <Link style={{ color: theme.palette.primary.main }} to='/signin'>
                                 Sign In
@@ -303,70 +319,107 @@ const RegisterPage = () => {
                         <Stack sx={{ width: '100%', flexDirection: 'column', alignItems: 'left', justifyContent: 'center', gap: 2 }}>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Full Name<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={usernameId}>
+                                        Full Name
+                                        <span aria-hidden='true' style={{ color: theme.palette.error.main }}>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={usernameId}
                                     inputParam={usernameInput}
                                     placeholder='Display Name'
                                     onChange={(newValue) => setUsername(newValue)}
                                     value={username}
                                     showDialog={false}
+                                    autoComplete='name'
+                                    required
+                                    ariaInvalid={Boolean(authError)}
+                                    ariaDescribedBy={usernameHintId}
                                 />
-                                <Typography variant='caption'>
+                                <Typography id={usernameHintId} variant='caption'>
                                     <i>Is used for display purposes only.</i>
                                 </Typography>
                             </Box>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Email<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={emailId}>
+                                        Email
+                                        <span aria-hidden='true' style={{ color: theme.palette.error.main }}>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={emailId}
                                     inputParam={emailInput}
                                     onChange={(newValue) => setEmail(newValue)}
                                     value={email}
                                     showDialog={false}
+                                    autoComplete='email'
+                                    required
+                                    ariaInvalid={Boolean(authError)}
+                                    ariaDescribedBy={emailHintId}
                                 />
-                                <Typography variant='caption'>
+                                <Typography id={emailHintId} variant='caption'>
                                     <i>Kindly use a valid email address. Will be used as login id.</i>
                                 </Typography>
                             </Box>
                             {isEnterpriseLicensed && (
                                 <Box>
                                     <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                        <Typography>
-                                            Invite Code<span style={{ color: 'red' }}>&nbsp;*</span>
+                                        <Typography component='label' htmlFor={inviteCodeId}>
+                                            Invite Code
+                                            <span aria-hidden='true' style={{ color: theme.palette.error.main }}>
+                                                &nbsp;*
+                                            </span>
                                         </Typography>
                                         <div style={{ flexGrow: 1 }}></div>
                                     </div>
                                     <OutlinedInput
+                                        id={inviteCodeId}
+                                        name='inviteCode'
                                         fullWidth
-                                        type='string'
+                                        type='text'
                                         placeholder='Paste in the invite code.'
                                         multiline={false}
-                                        inputParam={inviteCodeInput}
+                                        required
+                                        inputProps={{
+                                            'aria-describedby': inviteCodeHintId,
+                                            'aria-invalid': authError ? 'true' : undefined
+                                        }}
                                         onChange={(e) => setToken(e.target.value)}
                                         value={token}
                                     />
-                                    <Typography variant='caption'>
+                                    <Typography id={inviteCodeHintId} variant='caption'>
                                         <i>Please copy the token you would have received in your email.</i>
                                     </Typography>
                                 </Box>
                             )}
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Password<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={passwordId}>
+                                        Password
+                                        <span aria-hidden='true' style={{ color: theme.palette.error.main }}>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
-                                <Input inputParam={passwordInput} onChange={(newValue) => setPassword(newValue)} value={password} />
-                                <Typography variant='caption'>
+                                <Input
+                                    id={passwordId}
+                                    inputParam={passwordInput}
+                                    onChange={(newValue) => setPassword(newValue)}
+                                    value={password}
+                                    autoComplete='new-password'
+                                    required
+                                    ariaInvalid={Boolean(authError)}
+                                    ariaDescribedBy={passwordHintId}
+                                />
+                                <Typography id={passwordHintId} variant='caption'>
                                     <i>
                                         Password must be at least 8 characters long and contain at least one lowercase letter, one uppercase
                                         letter, one digit, and one special character.
@@ -375,17 +428,25 @@ const RegisterPage = () => {
                             </Box>
                             <Box>
                                 <div style={{ display: 'flex', flexDirection: 'row' }}>
-                                    <Typography>
-                                        Confirm Password<span style={{ color: 'red' }}>&nbsp;*</span>
+                                    <Typography component='label' htmlFor={confirmPasswordId}>
+                                        Confirm Password
+                                        <span aria-hidden='true' style={{ color: theme.palette.error.main }}>
+                                            &nbsp;*
+                                        </span>
                                     </Typography>
                                     <div style={{ flexGrow: 1 }}></div>
                                 </div>
                                 <Input
+                                    id={confirmPasswordId}
                                     inputParam={confirmPasswordInput}
                                     onChange={(newValue) => setConfirmPassword(newValue)}
                                     value={confirmPassword}
+                                    autoComplete='new-password'
+                                    required
+                                    ariaInvalid={Boolean(authError)}
+                                    ariaDescribedBy={confirmPasswordHintId}
                                 />
-                                <Typography variant='caption'>
+                                <Typography id={confirmPasswordHintId} variant='caption'>
                                     <i>Confirm your password. Must match the password typed above.</i>
                                 </Typography>
                             </Box>
@@ -404,8 +465,8 @@ const RegisterPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={AzureSSOLoginIcon} alt={'MicrosoftSSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={AzureSSOLoginIcon} alt='' aria-hidden='true' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >
@@ -423,8 +484,8 @@ const RegisterPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={GoogleSSOLoginIcon} alt={'GoogleSSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={GoogleSSOLoginIcon} alt='' aria-hidden='true' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >
@@ -442,8 +503,8 @@ const RegisterPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={Auth0SSOLoginIcon} alt={'Auth0SSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={Auth0SSOLoginIcon} alt='' aria-hidden='true' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >
@@ -461,8 +522,8 @@ const RegisterPage = () => {
                                                 style={{ borderRadius: 12, height: 45, marginRight: 5, lineHeight: 0 }}
                                                 onClick={() => signInWithSSO(ssoProvider)}
                                                 startIcon={
-                                                    <Icon>
-                                                        <img src={GithubSSOLoginIcon} alt={'GithubSSO'} width={20} height={20} />
+                                                    <Icon aria-hidden='true'>
+                                                        <img src={GithubSSOLoginIcon} alt='' aria-hidden='true' width={20} height={20} />
                                                     </Icon>
                                                 }
                                             >

@@ -1,36 +1,54 @@
 export default function componentStyleOverrides(theme) {
+    const isDarkMode = Boolean(theme?.customization?.isDarkMode)
     const bgColor = theme.colors?.grey50
+    const focusOuter = isDarkMode ? theme.colors?.focusRingOuterDark || '#64b5f6' : theme.colors?.focusRingOuterLight || '#1565c0'
+    const focusInner = isDarkMode ? theme.colors?.focusRingInnerDark || '#191b1f' : theme.colors?.focusRingInnerLight || '#ffffff'
+    const controlBorder = isDarkMode ? theme.colors?.darkControlBorder || '#8b93a1' : theme.colors?.lightControlBorder || '#757575'
+
+    const dualFocusRing = {
+        outline: `2px solid ${focusOuter}`,
+        outlineOffset: '2px',
+        boxShadow: `0 0 0 4px ${focusInner}`
+    }
+
     return {
         MuiCssBaseline: {
             styleOverrides: {
                 body: {
                     scrollbarWidth: 'thin',
-                    scrollbarColor: theme?.customization?.isDarkMode
-                        ? `${theme.colors?.grey500} ${theme.colors?.darkPrimaryMain}`
-                        : `${theme.colors?.grey300} ${theme.paper}`,
+                    scrollbarColor: isDarkMode
+                        ? `${theme.colors?.darkControlBorder} ${theme.colors?.darkPrimaryMain}`
+                        : `${theme.colors?.grey400} ${theme.paper}`,
                     '&::-webkit-scrollbar, & *::-webkit-scrollbar': {
                         width: 12,
                         height: 12,
-                        backgroundColor: theme?.customization?.isDarkMode ? theme.colors?.darkPrimaryMain : theme.paper
+                        backgroundColor: isDarkMode ? theme.colors?.darkPrimaryMain : theme.paper
                     },
                     '&::-webkit-scrollbar-thumb, & *::-webkit-scrollbar-thumb': {
                         borderRadius: 8,
-                        backgroundColor: theme?.customization?.isDarkMode ? theme.colors?.grey500 : theme.colors?.grey300,
+                        backgroundColor: isDarkMode ? theme.colors?.darkControlBorder : theme.colors?.grey400,
                         minHeight: 24,
-                        border: `3px solid ${theme?.customization?.isDarkMode ? theme.colors?.darkPrimaryMain : theme.paper}`
+                        border: `3px solid ${isDarkMode ? theme.colors?.darkPrimaryMain : theme.paper}`
                     },
                     '&::-webkit-scrollbar-thumb:focus, & *::-webkit-scrollbar-thumb:focus': {
-                        backgroundColor: theme?.customization?.isDarkMode ? theme.colors?.darkPrimary200 : theme.colors?.grey500
+                        backgroundColor: isDarkMode ? theme.colors?.darkPrimary200 : theme.colors?.grey600
                     },
                     '&::-webkit-scrollbar-thumb:active, & *::-webkit-scrollbar-thumb:active': {
-                        backgroundColor: theme?.customization?.isDarkMode ? theme.colors?.darkPrimary200 : theme.colors?.grey500
+                        backgroundColor: isDarkMode ? theme.colors?.darkPrimary200 : theme.colors?.grey600
                     },
                     '&::-webkit-scrollbar-thumb:hover, & *::-webkit-scrollbar-thumb:hover': {
-                        backgroundColor: theme?.customization?.isDarkMode ? theme.colors?.darkPrimary200 : theme.colors?.grey500
+                        backgroundColor: isDarkMode ? theme.colors?.darkPrimary200 : theme.colors?.grey600
                     },
                     '&::-webkit-scrollbar-corner, & *::-webkit-scrollbar-corner': {
-                        backgroundColor: theme?.customization?.isDarkMode ? theme.colors?.darkPrimaryMain : theme.paper
+                        backgroundColor: isDarkMode ? theme.colors?.darkPrimaryMain : theme.paper
                     }
+                }
+            }
+        },
+        MuiButtonBase: {
+            styleOverrides: {
+                root: {
+                    '&:focus-visible': dualFocusRing
                 }
             }
         },
@@ -38,14 +56,36 @@ export default function componentStyleOverrides(theme) {
             styleOverrides: {
                 root: {
                     fontWeight: 500,
-                    borderRadius: '4px'
+                    borderRadius: '4px',
+                    '&:focus-visible': dualFocusRing
+                }
+            }
+        },
+        MuiIconButton: {
+            styleOverrides: {
+                root: {
+                    '&:focus-visible': dualFocusRing
+                }
+            }
+        },
+        MuiTab: {
+            styleOverrides: {
+                root: {
+                    '&:focus-visible': dualFocusRing
+                }
+            }
+        },
+        MuiSwitch: {
+            styleOverrides: {
+                switchBase: {
+                    '&.Mui-focusVisible .MuiSwitch-thumb': dualFocusRing
                 }
             }
         },
         MuiSvgIcon: {
             styleOverrides: {
                 root: {
-                    color: theme?.customization?.isDarkMode ? theme.colors?.paper : 'inherit'
+                    color: isDarkMode ? theme.colors?.darkTextPrimary : 'inherit'
                 }
             }
         },
@@ -65,7 +105,7 @@ export default function componentStyleOverrides(theme) {
         MuiCardHeader: {
             styleOverrides: {
                 root: {
-                    color: theme.colors?.textDark,
+                    color: theme.textDark,
                     padding: '24px'
                 },
                 title: {
@@ -93,6 +133,7 @@ export default function componentStyleOverrides(theme) {
                     color: theme.darkTextPrimary,
                     paddingTop: '10px',
                     paddingBottom: '10px',
+                    '&:focus-visible': dualFocusRing,
                     '&.Mui-selected': {
                         color: theme.menuSelected,
                         backgroundColor: theme.menuSelectedBack,
@@ -134,10 +175,11 @@ export default function componentStyleOverrides(theme) {
                     color: theme.textDark,
                     '&::placeholder': {
                         color: theme.darkTextSecondary,
+                        opacity: 1,
                         fontSize: '0.875rem'
                     },
                     '&.Mui-disabled': {
-                        WebkitTextFillColor: theme?.customization?.isDarkMode ? theme.colors?.grey500 : theme.darkTextSecondary
+                        WebkitTextFillColor: isDarkMode ? theme.colors?.darkTextHint : theme.colors?.lightTextHint
                     }
                 }
             }
@@ -145,13 +187,17 @@ export default function componentStyleOverrides(theme) {
         MuiOutlinedInput: {
             styleOverrides: {
                 root: {
-                    background: theme?.customization?.isDarkMode ? theme.colors?.darkPrimary800 : bgColor,
+                    background: isDarkMode ? theme.colors?.darkPrimary800 : bgColor,
                     borderRadius: `${theme?.customization?.borderRadius}px`,
                     '& .MuiOutlinedInput-notchedOutline': {
-                        borderColor: theme.colors?.grey400
+                        borderColor: controlBorder
                     },
-                    '&:hover $notchedOutline': {
-                        borderColor: theme.colors?.primaryLight
+                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                        borderColor: focusOuter
+                    },
+                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                        borderColor: focusOuter,
+                        borderWidth: '2px'
                     },
                     '&.MuiInputBase-multiline': {
                         padding: 1
@@ -159,7 +205,7 @@ export default function componentStyleOverrides(theme) {
                 },
                 input: {
                     fontWeight: 500,
-                    background: theme?.customization?.isDarkMode ? theme.colors?.darkPrimary800 : bgColor,
+                    background: isDarkMode ? theme.colors?.darkPrimary800 : bgColor,
                     padding: '15.5px 14px',
                     borderRadius: `${theme?.customization?.borderRadius}px`,
                     '&.MuiInputBase-inputSizeSmall': {
@@ -221,8 +267,8 @@ export default function componentStyleOverrides(theme) {
         MuiTooltip: {
             styleOverrides: {
                 tooltip: {
-                    color: theme?.customization?.isDarkMode ? theme.colors?.paper : theme.paper,
-                    background: theme.colors?.grey700
+                    color: '#ffffff',
+                    background: '#1f2937'
                 }
             }
         },
@@ -230,7 +276,7 @@ export default function componentStyleOverrides(theme) {
             styleOverrides: {
                 option: {
                     '&:hover': {
-                        background: theme?.customization?.isDarkMode ? '#233345 !important' : ''
+                        background: isDarkMode ? '#233345 !important' : ''
                     }
                 }
             }

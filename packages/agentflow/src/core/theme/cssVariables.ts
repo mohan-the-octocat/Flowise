@@ -27,11 +27,15 @@ export function generateCSSVariables(isDarkMode: boolean): string {
     --agentflow-text-secondary: ${tokens.colors.text.secondary[mode]};
     --agentflow-text-tertiary: ${tokens.colors.text.tertiary[mode]};
 
-    /* Semantic colors */
-    --agentflow-success: ${tokens.colors.semantic.success};
-    --agentflow-error: ${tokens.colors.semantic.error};
-    --agentflow-warning: ${tokens.colors.semantic.warning};
-    --agentflow-info: ${tokens.colors.semantic.info};
+    /* Semantic colors (mode-split WCAG 2.1 AA) */
+    --agentflow-success: ${tokens.colors.semanticByMode.success[mode]};
+    --agentflow-error: ${tokens.colors.semanticByMode.error[mode]};
+    --agentflow-warning: ${tokens.colors.semanticByMode.warning[mode]};
+    --agentflow-info: ${tokens.colors.semanticByMode.info[mode]};
+
+    /* Dual-ring focus indicator colors */
+    --agentflow-focus-ring-outer: ${tokens.colors.focus.outer[mode]};
+    --agentflow-focus-ring-inner: ${tokens.colors.focus.inner[mode]};
 
     /* Node-specific colors */
     --agentflow-sticky-note-bg: ${tokens.colors.nodes.stickyNote};

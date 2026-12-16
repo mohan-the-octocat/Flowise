@@ -386,7 +386,14 @@ const ProfileSection = ({ handleLogout }) => {
 
     return (
         <>
-            <ButtonBase ref={anchorRef} sx={{ borderRadius: '12px', overflow: 'hidden' }}>
+            <ButtonBase
+                ref={anchorRef}
+                onClick={handleToggle}
+                aria-label='User profile and settings'
+                aria-expanded={open}
+                aria-haspopup='true'
+                sx={{ borderRadius: '12px', overflow: 'hidden' }}
+            >
                 <Avatar
                     variant='rounded'
                     sx={{
@@ -400,10 +407,9 @@ const ProfileSection = ({ handleLogout }) => {
                             color: theme.palette.secondary.light
                         }
                     }}
-                    onClick={handleToggle}
                     color='inherit'
                 >
-                    <IconSettings stroke={1.5} size='1.3rem' />
+                    <IconSettings stroke={1.5} size='1.3rem' aria-hidden='true' />
                 </Avatar>
             </ButtonBase>
             <Popper
@@ -426,7 +432,14 @@ const ProfileSection = ({ handleLogout }) => {
             >
                 {({ TransitionProps }) => (
                     <Transitions in={open} {...TransitionProps}>
-                        <Paper>
+                        <Paper
+                            onKeyDown={(event) => {
+                                if (event.key === 'Escape') {
+                                    event.stopPropagation()
+                                    handleClose(event)
+                                }
+                            }}
+                        >
                             <ClickAwayListener onClickAway={handleClose}>
                                 <MainCard border={false} elevation={16} content={false} boxShadow shadow={theme.shadows[16]}>
                                     {isAuthenticated && currentUser ? (

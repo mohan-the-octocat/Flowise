@@ -13,19 +13,52 @@ import { tokens } from './tokens'
 
 export function createAgentflowTheme(isDarkMode: boolean): Theme {
     const mode = isDarkMode ? 'dark' : 'light'
+    const contrastKey = isDarkMode ? 'contrastDark' : 'contrastLight'
+    const focusRingStyle = {
+        '&:focus-visible': {
+            outline: `2px solid ${tokens.colors.focus.outer[mode]}`,
+            outlineOffset: '2px',
+            boxShadow: `0 0 0 4px ${tokens.colors.focus.inner[mode]}`
+        }
+    }
 
     return createTheme({
         palette: {
             mode,
-            primary: tokens.colors.palette.primary,
+            primary: {
+                light: tokens.colors.palette.primary.light,
+                main: tokens.colors.semanticByMode.primary[mode],
+                dark: tokens.colors.palette.primary.dark,
+                contrastText: tokens.colors.semanticByMode.primary[contrastKey]
+            },
             secondary: {
                 light: tokens.colors.palette.secondary.light[mode],
                 main: tokens.colors.palette.secondary.main[mode],
-                dark: tokens.colors.palette.secondary.dark[mode]
+                dark: tokens.colors.palette.secondary.dark[mode],
+                contrastText: isDarkMode ? '#160c2e' : '#ffffff'
             },
-            success: tokens.colors.palette.success,
-            error: tokens.colors.palette.error,
-            warning: tokens.colors.palette.warning,
+            success: {
+                light: tokens.colors.palette.success.light,
+                main: tokens.colors.semanticByMode.success[mode],
+                dark: tokens.colors.palette.success.dark,
+                contrastText: tokens.colors.semanticByMode.success[contrastKey]
+            },
+            error: {
+                light: tokens.colors.palette.error.light,
+                main: tokens.colors.semanticByMode.error[mode],
+                dark: tokens.colors.palette.error.dark,
+                contrastText: tokens.colors.semanticByMode.error[contrastKey]
+            },
+            warning: {
+                light: tokens.colors.palette.warning.light,
+                main: tokens.colors.semanticByMode.warning[mode],
+                dark: tokens.colors.palette.warning.dark,
+                contrastText: tokens.colors.semanticByMode.warning[contrastKey]
+            },
+            info: {
+                main: tokens.colors.semanticByMode.info[mode],
+                contrastText: tokens.colors.semanticByMode.info[contrastKey]
+            },
             background: {
                 default: tokens.colors.background.canvas[mode],
                 paper: tokens.colors.background.card[mode]
@@ -53,6 +86,21 @@ export function createAgentflowTheme(isDarkMode: boolean): Theme {
             body2: { fontSize: tokens.typography.fontSize.sm, fontWeight: tokens.typography.fontWeight.regular }
         },
         components: {
+            MuiButtonBase: {
+                styleOverrides: {
+                    root: focusRingStyle
+                }
+            },
+            MuiIconButton: {
+                styleOverrides: {
+                    root: focusRingStyle
+                }
+            },
+            MuiTab: {
+                styleOverrides: {
+                    root: focusRingStyle
+                }
+            },
             MuiPaper: {
                 defaultProps: {
                     elevation: 0
@@ -82,6 +130,7 @@ export function createAgentflowTheme(isDarkMode: boolean): Theme {
             MuiListItemButton: {
                 styleOverrides: {
                     root: {
+                        ...focusRingStyle,
                         '&.Mui-selected': {
                             color: tokens.colors.palette.secondary.dark[mode],
                             backgroundColor: tokens.colors.background.listItemSelected[mode] || tokens.colors.palette.secondary.light[mode],
@@ -106,7 +155,9 @@ export function createAgentflowTheme(isDarkMode: boolean): Theme {
                     },
                     option: {
                         '&:hover': {
-                            background: isDarkMode ? `${tokens.colors.background.optionHover.dark} !important` : undefined
+                            background: isDarkMode
+                                ? `${tokens.colors.background.optionHover.dark} !important`
+                                : `${tokens.colors.background.optionHover.light} !important`
                         }
                     }
                 }

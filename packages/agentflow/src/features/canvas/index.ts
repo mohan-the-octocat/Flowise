@@ -1,15 +1,15 @@
 // Canvas Feature - Public API
 // Container components (with state/logic)
-import { AgentFlowEdge, AgentFlowNode, IterationNode, StickyNote } from './containers'
+import { AgentFlowEdge, AgentFlowNode, ConnectNodeDialog, IterationNode, StickyNote } from './containers'
 
 import './canvas.css'
 
 // Presentational components
 export type { AgentflowHeaderProps } from './components'
-export { AgentflowHeader, ConnectionLine, createHeaderProps } from './components'
+export { AgentflowHeader, ConnectionLine, createHeaderProps, KeyboardShortcutsPopover } from './components'
 
 // Hooks
-export { useDragAndDrop, useFlowHandlers, useFlowNodes } from './hooks'
+export { useDragAndDrop, useFlowHandlers, useFlowNodes, useKeyboardCanvas, useOpenNodeEditor } from './hooks'
 
 // Node and edge type registrations for ReactFlow
 export const nodeTypes = {
@@ -23,7 +23,7 @@ export const edgeTypes = {
 }
 
 // Re-export container components
-export { AgentFlowEdge, AgentFlowNode, IterationNode, StickyNote }
+export { AgentFlowEdge, AgentFlowNode, ConnectNodeDialog, IterationNode, StickyNote }
 
 // Utilities and styled components
 export { getBuiltInAnthropicToolIcon, getBuiltInGeminiToolIcon, getBuiltInOpenAIToolIcon, renderNodeIcon } from './nodeIcons'
